@@ -45,4 +45,4 @@ $env:PYSPARK_PYTHON = Join-Path $ByocVenv 'Scripts\python.exe'
 
 Write-Host ("Python : " + (python --version 2>&1))
 Write-Host ("Java   : " + ((java -version 2>&1 | Select-Object -First 1) -as [string]))
-Write-Host "Ready. Next: cd patient-xml-transform"
+Write-Host "Ready. Next: cd into a use case folder (patient-xml-transform or address-geolocation-callout)"

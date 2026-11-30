@@ -5,7 +5,7 @@ Run your own Python code **inside Data 360**. Read data from a Data Lake Object,
 This repository has two parts:
 
 1. **General introduction (common to every use case).** What Code Extension is, how it works, and the one-time setup of your laptop and org.
-2. **Use cases.** Each use case is a complete, hands-on example with its own business problem, sample data, architecture, code and steps. **The first one is the patient vaccination XML transform.** More use cases will follow, each with its own architecture.
+2. **Use cases.** Each use case is a complete, hands-on example with its own business problem, sample data, architecture, code and steps. **Use case 1 is the patient vaccination XML transform. Use case 2 geocodes addresses through an external API.** More use cases will follow, each with its own architecture.
 
 ```
                     ┌──────────────────────────────────────────────┐
@@ -16,8 +16,8 @@ This repository has two parts:
                ┌───────────────────────────┼───────────────────────────┐
                ▼                           ▼                           ▼
    ┌───────────────────────┐   ┌───────────────────────┐   ┌───────────────────────┐
-   │ Use case 1: Patient   │   │ Use case 2            │   │ Use case …            │
-   │ vaccination XML       │   │ coming soon           │   │                       │
+   │ Use case 1: Patient   │   │ Use case 2: Address   │   │ Use case …            │
+   │ vaccination XML       │   │ geolocation (callout) │   │ coming soon           │
    │ own data, architecture│   │ own data, architecture│   │ own data, architecture│
    │ code and steps        │   │ code and steps        │   │ code and steps        │
    └───────────────────────┘   └───────────────────────┘   └───────────────────────┘
@@ -69,6 +69,8 @@ These steps are the same for every use case. Only the data, the objects and the 
 | 2 | [docs/02-authorize-org.md](docs/02-authorize-org.md) | Connect your Data 360 org to the CLI as `byoc-org` | 5 min |
 | – | [docs/troubleshooting.md](docs/troubleshooting.md) | Every error we hit while building this lab, with the fix | – |
 
+**One environment for every use case.** The Python venv lives in `patient-xml-transform/.venv`, and `env.sh` / `env.ps1` activate it for all use cases. You create it once in [setup Step 5](docs/01-setup.md#step-5-clone-the-lab-and-create-the-python-311-environment).
+
 **Opening a new terminal later?** Don't reinstall anything. From the repository root, run `source ./env.sh` (macOS) or `. .\env.ps1` (Windows). That's [Part B of the setup](docs/01-setup.md#part-b-every-new-terminal). Run `./verify.sh` (macOS) or `.\verify.ps1` (Windows) at any point to check your environment.
 
 ## Technical steps vs use-case steps
@@ -76,7 +78,7 @@ These steps are the same for every use case. Only the data, the objects and the 
 Inside the use-case docs, every section carries one of two labels:
 
 - 🔧 **Technical:** how Code Extension works. It's identical in every use case: running locally, scan, zip, deploy, data transform, logs.
-- 🩺 **Use case:** specific to that use case: its sample data, DLO names and fields, the logic in `entrypoint.py`, and the expected results.
+- 🩺 / 🌍 **Use case:** specific to that use case: its sample data, DLO names and fields, the logic in `entrypoint.py`, and the expected results. Each use case has its own icon (🩺 patient, 🌍 geolocation), so you can tell at a glance which example a section belongs to.
 
 When you move from one use case to the next, the 🔧 parts stay the same and the 🩺 parts change.
 
@@ -95,7 +97,8 @@ Each use case has its own business problem, sample data, architecture, package f
 | # | Use case | What the script does | Package folder | Status |
 |---|---|---|---|---|
 | 1 | [Patient vaccination XML](#use-case-1-patient-vaccination-xml) | Parses nested XML clinic batches into one clean row per patient, with derived fields | [`patient-xml-transform/`](patient-xml-transform/) | Available |
-| 2 | *To be announced* | | | Coming soon |
+| 2 | [Address geolocation (external callout)](#use-case-2-address-geolocation-external-callout) | Calls a geocoding API through a Named Credential to add latitude and longitude to each policyholder | [`address-geolocation-callout/`](address-geolocation-callout/) | Available |
+| 3 | *To be announced* | | | Coming soon |
 
 ## Use case 1: Patient vaccination XML
 
@@ -150,9 +153,73 @@ The sample data in `patient-xml-transform/data/` is **fictional**: the names, da
 
 ---
 
+## Use case 2: Address geolocation (external callout)
+
+> Based on an internal Salesforce demo kit. Its code and instructions have been corrected and expanded here. **New in this use case:** the script calls an API **outside Salesforce**, through a Named Credential.
+
+### The business problem
+
+Insurers geocode policyholder addresses to drive territory assignment, agent routing, catastrophe and risk modelling, and map views. The address arrives as text. Latitude and longitude don't exist anywhere in Data 360: they have to come from a third-party geocoding service.
+
+### The solution
+
+The script builds a one-line address for each policyholder, then calls **OpenStreetMap Nominatim** (free, no API key) through the Named Credential `geo_nominatim`. It parses the JSON answer into latitude and longitude, and records a status per row: `OK`, `NO_MATCH`, `SKIPPED_NO_ADDRESS`, `HTTP_<code>`, `BAD_RESPONSE` or `CALLOUT_EXCEPTION`. A bad row is recorded, not fatal.
+
+### Architecture of this use case
+
+```
+ Source DLO: Policyholders__dll                    Target DLO: Policyholder_Geocoded__dll
+ (12 rows: one per policyholder)                   (12 rows: same keys + coordinates)
+ ┌──────────────────────────────────┐             ┌──────────────────────────────────────┐
+ │ policyholderid__c  PH-10001      │             │ policyholderid__c  fulladdress__c     │
+ │ street__c city__c state__c       │             │ latitude__c  longitude__c             │
+ │ postalcode__c country__c         │             │ matchedaddress__c  geocodestatus__c   │
+ └────────────────┬─────────────────┘             └──────────────────▲───────────────────┘
+                  │ client.read_dlo()                                 │ client.write_to_dlo(OVERWRITE)
+                  ▼                                                   │
+        ┌─────────────────────────────────────────────────────────────┴──┐
+        │ address-geolocation-callout/payload/entrypoint.py               │
+        │   build address → callout → parse JSON → status per row         │
+        └───────────────────────────────┬─────────────────────────────────┘
+                                        │ client.named_credential_request(
+                                        │   "callout:geo_nominatim/search?q=…")   1 call/second
+                                        ▼
+        ┌─────────────────────────────────────────────────────────────────┐
+        │ Named Credential geo_nominatim ─▶ External Credential + principal │
+        │ (Setup; permission set on the Platform Integration User)        │
+        └───────────────────────────────┬─────────────────────────────────┘
+                                        ▼
+                    https://nominatim.openstreetmap.org   (outside Salesforce)
+
+          Local run:  URL from the org's Named Credential (or target_url),
+                      auth from external_callout_config.json (never deployed)
+          Runs as:    Code Extension "geolocation_callout_demo" + batch data transform
+```
+
+Pattern: **one source DLO → one target DLO, one row in → one row out, enriched by an external API**. New here: the Named Credential, its org setup, and the local callout config.
+
+### Steps
+
+Do [Part 1](#part-1-general-introduction) first. Doing [use case 1](#use-case-1-patient-vaccination-xml) first helps, because this use case's deploy page refers to it instead of repeating it. The docs live in [`address-geolocation-callout/docs/`](address-geolocation-callout/docs/). This use case has **one extra step** (04, the callout setup), so it runs from 03 to 06.
+
+| Step | Doc | What you do | Type | Time |
+|---|---|---|---|---|
+| 3 | [03-prepare-data.md](address-geolocation-callout/docs/03-prepare-data.md) | Upload the sample CSV (data stream and source DLO) and create the target DLO | 🌍 | 15 min |
+| 4 | [04-set-up-the-callout.md](address-geolocation-callout/docs/04-set-up-the-callout.md) | Local callout config, then the Named Credential, External Credential and Platform Integration User permission in the org | 🔧 (names 🌍) | 20 min |
+| 5 | [05-run-locally.md](address-geolocation-callout/docs/05-run-locally.md) | Run the script on your laptop, with real calls to the geocoder | 🔧 | 10 min |
+| 6 | [06-package-and-deploy.md](address-geolocation-callout/docs/06-package-and-deploy.md) | Scan, zip, deploy, run the transform, check results and logs | 🔧 (validation 🌍) | 20 min |
+
+**Expected result:** 12 policyholders in, 12 geocoded rows out, all with status `OK`.
+
+### Data and safety
+
+The policyholder names and IDs are fictional. The addresses are real, publicly known places, chosen so the geocoder returns a clean match. Addresses are still personal data in a real project, so the script logs **IDs and statuses only**, never addresses or coordinates. `external_callout_config.json` can hold API keys: it's git-ignored, and `zip`/`deploy` never package it. Commit only `external_callout_config.example.json`. Nominatim's public endpoint is for light use (one request per second, descriptive `User-Agent`). Use a commercial geocoder with a key for real volumes.
+
+---
+
 ## Adding a new use case
 
-Each new use case gets its own folder next to `patient-xml-transform/`, with the same structure: sample data, `payload/entrypoint.py` and `config.json`, and its own `docs/` folder. Its docs **start at `03`** (`03-prepare-data.md`, `04-run-locally.md`, `05-package-and-deploy.md`), because steps 1 and 2 are the shared Part 1. It also gets its own **architecture** section in this README. It reuses Part 1 as it is. In its docs, keep the 🔧 steps and write new 🩺 steps: the data and DLOs, the logic in `entrypoint.py` (the table in [step 4](patient-xml-transform/docs/04-run-locally.md#step-1-know-what-the-script-does) shows which parts of a script are reusable), the `--name` and `--description` you deploy with, and the expected results.
+Each new use case gets its own folder next to `patient-xml-transform/`, with the same structure: sample data, `payload/entrypoint.py` and `config.json`, and its own `docs/` folder. Its docs **start at `03`**, because steps 1 and 2 are the shared Part 1. Use case 1 has `03-prepare-data.md`, `04-run-locally.md` and `05-package-and-deploy.md`. A use case with extra setup inserts its own step, as use case 2 does with `04-set-up-the-callout.md`. It also gets its own **architecture** section in this README. It reuses Part 1 as it is. In its docs, keep the 🔧 steps and write new 🩺 steps: the data and DLOs, the logic in `entrypoint.py` (the table in [step 4](patient-xml-transform/docs/04-run-locally.md#step-1-know-what-the-script-does) shows which parts of a script are reusable), the `--name` and `--description` you deploy with, and the expected results.
 
 ## Repository layout
 
@@ -169,18 +236,35 @@ Each new use case gets its own folder next to `patient-xml-transform/`, with the
 ├── verify.sh / verify.ps1          Preflight check (tools, versions, org connection)
 │
 │   Part 2, use case 1: patient vaccination XML (one folder per use case)
-└── patient-xml-transform/          The Code Extension package; run all sf commands from here
-    ├── docs/                       This use case's steps, numbered from 03
+├── patient-xml-transform/          The Code Extension package; run all sf commands from here
+│   ├── docs/                       This use case's steps, numbered from 03
+│   │   ├── 03-prepare-data.md      Data stream, source and target DLOs
+│   │   ├── 04-run-locally.md       Local run
+│   │   ├── 05-package-and-deploy.md  Scan, zip, deploy, transform, validation, logs
+│   │   └── images/                 Screenshots
+│   ├── .datacustomcode_proj/       Package marker (type: script). Keep it
+│   ├── payload/
+│   │   ├── entrypoint.py           The transform
+│   │   └── config.json             Data space and read/write permissions (generated by scan)
+│   ├── requirements.txt            Python packages for the deployed code (none needed)
+│   ├── data/patients_raw_xml.csv   Sample data: 4 clinic batches, 12 patients
+│   └── queries/                    Validation and log queries
+│
+│   Part 2, use case 2: address geolocation (external callout)
+└── address-geolocation-callout/    The Code Extension package; run all sf commands from here
+    ├── docs/                       This use case's steps, 03 to 06
     │   ├── 03-prepare-data.md      Data stream, source and target DLOs
-    │   ├── 04-run-locally.md       Local run
-    │   ├── 05-package-and-deploy.md  Scan, zip, deploy, transform, validation, logs
+    │   ├── 04-set-up-the-callout.md  Local callout config + Named Credential in the org
+    │   ├── 05-run-locally.md       Local run with real callouts
+    │   ├── 06-package-and-deploy.md  Scan, zip, deploy, transform, validation, logs
     │   └── images/                 Screenshots
     ├── .datacustomcode_proj/       Package marker (type: script). Keep it
     ├── payload/
-    │   ├── entrypoint.py           The transform
+    │   ├── entrypoint.py           The transform with the callout
     │   └── config.json             Data space and read/write permissions (generated by scan)
+    ├── external_callout_config.example.json  Copy to external_callout_config.json (git-ignored)
     ├── requirements.txt            Python packages for the deployed code (none needed)
-    ├── data/patients_raw_xml.csv   Sample data: 4 clinic batches, 12 patients
+    ├── data/policyholders.csv      Sample data: 12 policyholders
     └── queries/                    Validation and log queries
 ```
 

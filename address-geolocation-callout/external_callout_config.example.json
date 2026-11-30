@@ -1,0 +1,11 @@
+{
+  "credentials": {
+    "callout:geo_nominatim": {
+      "auth_type": "Custom",
+      "target_url": "https://nominatim.openstreetmap.org",
+      "custom_headers": {
+        "User-Agent": "SalesforceDataCloud-CodeExtension-Demo/1.0 (address-geolocation)"
+      }
+    }
+  }
+}

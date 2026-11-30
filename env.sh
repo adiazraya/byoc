@@ -43,6 +43,6 @@ export PYSPARK_PYTHON="$_byoc_venv/bin/python"
 
 echo "Python : $(python3 --version 2>&1)  ($(command -v python3))"
 echo "Java   : $(java -version 2>&1 | head -n 1)"
-echo "Ready. Next: cd patient-xml-transform"
+echo "Ready. Next: cd into a use case folder (patient-xml-transform or address-geolocation-callout)"
 
 unset _byoc_root _byoc_venv _byoc_java

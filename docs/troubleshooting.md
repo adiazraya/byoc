@@ -64,11 +64,25 @@ Every error we hit while building this lab, grouped by stage. Before anything el
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `CANNOT_SAFELY_CAST … 'name__c' "STRING" to "DECIMAL(38,18)"` | Target field created with the wrong type (Number instead of Text). Local runs don't check types | Delete the transform, recreate the DLO with the right types, recreate the transform ([04](../patient-xml-transform/docs/05-package-and-deploy.md#errors-you-may-hit-in-the-deployed-run)) |
+| `CANNOT_SAFELY_CAST … 'name__c' "STRING" to "DECIMAL(38,18)"` | Target field created with the wrong type (Number instead of Text). Local runs don't check types | Delete the transform, recreate the DLO with the right types, recreate the transform ([05](../patient-xml-transform/docs/05-package-and-deploy.md#errors-you-may-hit-in-the-deployed-run)) |
 | Traceback spread over many rows of `^` | One log row per output line | Look at the `Failed to startup:` row (`queries/errors-only.json`) |
 | `SDK config file not found at /mnt/customer-code/…` (DEBUG) | Informational | Harmless |
 | Run succeeded, target looks empty | Wrong data space in Query Editor, or queried too early | Select `default`; query after `Success` |
 | Code Extension won't delete | A data transform still references it | Delete the transform first |
+
+## External callouts (use case 2: [04](../address-geolocation-callout/docs/04-set-up-the-callout.md), [05](../address-geolocation-callout/docs/05-run-locally.md), [06](../address-geolocation-callout/docs/06-package-and-deploy.md))
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `CredentialError: Could not find 'external_callout_config.json'` | Local run started outside the package folder, or the file is missing | Run from the package folder, or set `DATACUSTOMCODE_EXTERNAL_CALLOUT_CONFIG` to the file's absolute path |
+| `No credential configuration found for 'callout:…'` / `missing the mandatory 'auth_type'` | The key in the local file doesn't match the code, or `auth_type` is missing | Match `callout:<NAME>` exactly; copy the structure from `external_callout_config.example.json` |
+| `Could not resolve a URL for 'callout:…'` | No Named Credential in the org **and** no `target_url` in the local file | Add `target_url`, or create the Named Credential |
+| `WARNING … Connect API URL resolution failed … Falling back to 'target_url'` (local) | The org has no Named Credential of that name yet | Expected before the org setup; the local run still works |
+| Every row `CALLOUT_EXCEPTION` locally | No network, or VPN/proxy blocks the API host | Test the host with `curl -I`; disconnect the VPN |
+| Every row `CALLOUT_EXCEPTION` **only when deployed** | Org setup: Named Credential missing or not enabled for callouts, no principal, or the Platform Integration User lacks the permission set | Recheck step 4 of use case 2; rerun the Apex assignment snippet; run the transform again (no redeploy needed) |
+| `HTTP_403` / `HTTP_429` from the API | The API refused or rate-limited the calls | Respect its usage policy (Nominatim: descriptive `User-Agent`, max 1 request/second); retry later |
+| `Stopped: found 0 Platform Integration User(s)` in the Apex debug log | The integration user has a different name in this org | Look it up with a `User` query, then fix the name in the snippet |
+| Real API key showing in `git status` | `external_callout_config.json` with secrets about to be committed | It's git-ignored in this repo; never rename it or force-add it. Commit only the `.example.json` |
 
 ## Still stuck?
 
