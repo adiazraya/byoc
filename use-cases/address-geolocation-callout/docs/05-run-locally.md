@@ -1,6 +1,6 @@
 # 5. Run the script locally
 
-**Use case 2: Address geolocation (external callout)** · [All use cases](../../README.md#part-2-use-cases)
+**Use case 2: Address geolocation (external callout)** · [All use cases](../../../README.md#part-2-use-cases)
 
 [← 4. Set up the callout](04-set-up-the-callout.md) · Next: [6. Package and deploy →](06-package-and-deploy.md)
 
@@ -34,13 +34,13 @@ The script has a technical skeleton, which you reuse, and use-case logic, which 
 
 🔧 **Technical:** the same for any Code Extension.
 
-Enter the environment ([Setup, Part B](../../docs/01-setup.md#part-b-every-new-terminal)), then run from the **package folder**. That's where the SDK looks for `external_callout_config.json`.
+Enter the environment ([Setup, Part B](../../../docs/01-setup.md#part-b-every-new-terminal)), then run from the **package folder**. That's where the SDK looks for `external_callout_config.json`.
 
 macOS:
 
 ```bash
 cd byoc && source ./env.sh
-cd address-geolocation-callout
+cd use-cases/address-geolocation-callout
 
 sf data-code-extension script run \
   --entrypoint ./payload/entrypoint.py \
@@ -52,7 +52,7 @@ Windows:
 
 ```powershell
 cd byoc; . .\env.ps1
-cd address-geolocation-callout
+cd use-cases\address-geolocation-callout
 
 sf data-code-extension script run --entrypoint .\payload\entrypoint.py --config-file .\payload\config.json --target-org byoc-org
 ```
@@ -115,7 +115,7 @@ The geocoding logic and statuses are otherwise the same.
 
 🔧 **Technical:** the same for any Code Extension.
 
-> **You may face:** `CredentialError: Could not find 'external_callout_config.json'`. The SDK didn't find the file. Run the command **from the package folder** (`address-geolocation-callout/`), check the file name is exact (not `.example.json`), or set `DATACUSTOMCODE_EXTERNAL_CALLOUT_CONFIG` to its absolute path.
+> **You may face:** `CredentialError: Could not find 'external_callout_config.json'`. The SDK didn't find the file. Run the command **from the package folder** (`use-cases/address-geolocation-callout/`), check the file name is exact (not `.example.json`), or set `DATACUSTOMCODE_EXTERNAL_CALLOUT_CONFIG` to its absolute path.
 >
 > **You may face:** `CredentialError: … has no auth_type` or `Could not resolve a URL for 'callout:geo_nominatim'`. The key in the file doesn't match `callout:geo_nominatim`, `auth_type` is missing, or there's no `target_url` and no Named Credential in the org. Compare the file with `external_callout_config.example.json`.
 >

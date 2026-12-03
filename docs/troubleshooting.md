@@ -8,19 +8,24 @@ Every error we hit while building this lab, grouped by stage. Before anything el
 
 | Symptom | Cause | Fix |
 |---|---|---|
+| `git: command not found` / `git` not recognized | Git not installed, or the terminal predates the install | Install Git ([Step 1](01-setup.md#step-1-git)), then open a new terminal |
+| `xcrun: error: invalid active developer path` (macOS) | Command Line Tools missing after a macOS update | `xcode-select --install` |
 | `@salesforce/cli update available from X to Y` | Informational | Ignore. Any CLI version from 2.130.9 works |
 | `sf` not recognized right after installing (Windows) | `PATH` only updates in new terminals | Open a new terminal |
-| `data-code-extension … is not a sf command` | Plugin not installed | `sf plugins install @salesforce/plugin-data-code-extension` ([Step 3](01-setup.md#step-3-code-extension-plugin)) |
-| `ETARGET … No matching version found … with a date before …` | npm minimum-release-age policy | Pin an older plugin version ([Step 3](01-setup.md#step-3-code-extension-plugin)) |
+| `data-code-extension … is not a sf command` | Plugin not installed | `sf plugins install @salesforce/plugin-data-code-extension` ([Step 4](01-setup.md#step-4-code-extension-plugin)) |
+| `ETARGET … No matching version found … with a date before …` | npm minimum-release-age policy | Pin an older plugin version ([Step 4](01-setup.md#step-4-code-extension-plugin)) |
 | `npm: command not found` (macOS) | Partial Node install | Ignore. `sf` bundles its own npm |
 | `PythonVersionMismatch … exactly version 3.11 is required` | venv not active; the system `python3` is a different version | `source ./env.sh` / `. .\env.ps1` |
 | `PackageNotInstalled: … 'salesforce-data-customcode'` although `uv pip show` finds it | venv created without pip; the plugin checks with `pip` | `uv pip install pip`, or recreate it with `uv venv --python 3.11 --seed .venv` |
 | `Activate.ps1 cannot be loaded because running scripts is disabled` | PowerShell execution policy | `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` |
 | `python3` opens the Microsoft Store (Windows) | App execution aliases | Disable the `python.exe`/`python3.exe` aliases in Settings |
-| `CMD: bad array subscript` / `JAVA_GATEWAY_EXITED` | No Java 17, or `JAVA_HOME` not set | Install Zulu 17, then `source ./env.sh` ([Step 7](01-setup.md#step-7-java-17-azul-zulu)) |
-| `Did not find winutils.exe` / `HADOOP_HOME … unset` (Windows) | Local Spark looks for Hadoop helpers | Usually harmless ([Step 7](01-setup.md#step-7-java-17-azul-zulu)) |
+| `CMD: bad array subscript` / `JAVA_GATEWAY_EXITED` | No Java 17, or `JAVA_HOME` not set | Install Zulu 17, then `source ./env.sh` ([Step 8](01-setup.md#step-8-java-17-azul-zulu)) |
+| `Did not find winutils.exe` / `HADOOP_HOME … unset` (Windows) | Local Spark looks for Hadoop helpers | Usually harmless ([Step 8](01-setup.md#step-8-java-17-azul-zulu)) |
 | `Python worker failed to connect back` (Windows) | Spark started the wrong Python | Set `PYSPARK_PYTHON` (`. .\env.ps1` does it) |
 | `Run this with 'source ./env.sh'` / `Dot-source this script` | Env script executed instead of sourced | `source ./env.sh` / `. .\env.ps1` |
+| `No venv at …/byoc/.venv` | The shared venv isn't created yet, or you set up an older version of the lab (venv in `patient-xml-transform/.venv`) | Create it at the repository root: `uv venv --python 3.11 --seed .venv` then `uv pip install -r requirements-dev.txt` ([Steps 6–7](01-setup.md#step-6-clone-the-lab-and-create-the-python-311-environment)) |
+| `verify.sh`: `A different venv is active` | An old or other venv is active in this terminal | `deactivate`, then `source ./env.sh` |
+| `verify.sh`: plugin `need >= 2.0.0` | Plugin older than 2.0.0 (old compute size names) | `sf plugins install @salesforce/plugin-data-code-extension` |
 
 ## Org authorization ([02-authorize-org.md](02-authorize-org.md))
 
@@ -33,7 +38,15 @@ Every error we hit while building this lab, grouped by stage. Before anything el
 | `InvalidProjectWorkspaceError` on `sf config set target-org` | The lab folder isn't an SFDX project | Don't use `--global`. Pass `-o byoc-org` on every command |
 | `401` / `403` / `INSUFFICIENT_ACCESS` on run | Missing permission set, or Data 360 not available to the user | Assign Data Cloud Architect; check Feature Manager |
 
-## Data preparation and local run (use case 1: [03](../patient-xml-transform/docs/03-prepare-data.md), [04](../patient-xml-transform/docs/04-run-locally.md))
+## Target DLOs from the lab package ([install-target-dlos-package.md](install-target-dlos-package.md))
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Package install refused, or a message that beta packages can't be installed | The package version is a beta; beta versions usually install only in sandboxes, scratch orgs and Developer Edition orgs | Create the target DLOs by hand (step 3 of the use case), or ask for a released version |
+| Package installed, but no new DLOs | Installing only makes the data kit available | **Data Cloud Setup → Data Kits → (kit) → Data Kit Deploy**, choosing the `default` data space |
+| DLO exists but queries say `table … does not exist` | The DLO isn't attached to the data space the lab uses | **Data Spaces → default → Add Data Lake Objects** |
+
+## Data preparation and local run (use case 1: [03](../use-cases/patient-xml-transform/docs/03-prepare-data.md), [04](../use-cases/patient-xml-transform/docs/04-run-locally.md))
 
 | Symptom | Cause | Fix |
 |---|---|---|
@@ -45,9 +58,9 @@ Every error we hit while building this lab, grouped by stage. Before anything el
 | `ModuleNotFoundError` | Package not installed in the venv. `--dependencies` installs nothing | `uv pip install <pkg>`; add it to `requirements.txt` |
 | `zsh: no such file or directory: type` | Ran the hint `sf data-code-extension <type> scan` literally | `sf data-code-extension script scan --entrypoint ./payload/entrypoint.py` |
 | `WARN NativeCodeLoader: Unable to load native-hadoop library` | Local Spark has no native Hadoop | Harmless |
-| Target DLO still empty after a successful local run | Expected: the local writer only validates columns and prints | Deploy and run the transform ([05](../patient-xml-transform/docs/05-package-and-deploy.md)) |
+| Target DLO still empty after a successful local run | Expected: the local writer only validates columns and prints | Deploy and run the transform ([05](../use-cases/patient-xml-transform/docs/05-package-and-deploy.md)) |
 
-## Scan, zip and deploy (use case 1: [05](../patient-xml-transform/docs/05-package-and-deploy.md))
+## Scan, zip and deploy (use case 1: [05](../use-cases/patient-xml-transform/docs/05-package-and-deploy.md))
 
 | Symptom | Cause | Fix |
 |---|---|---|
@@ -58,19 +71,21 @@ Every error we hit while building this lab, grouped by stage. Before anything el
 | `DeploymentExists` after a deploy failed halfway | The deployment record is created before zip and upload | Fix the cause, then delete the record or use a new name |
 | `returned no file upload URL` | User or org can't create deployments | Check the permission set and Feature Manager |
 | Many `Deployment status: Initializing` lines | Normal. The CLI polls every second | Wait. A few minutes is typical |
-| Deployment shows `computeType: CPU_XS` in the API although you passed `CPU_L` | Internal naming | Expected |
+| `Expected --cpu-size=CPU_L to be one of: Standard_L, Standard_XL, Standard_2XL, Standard_4XL` | Plugin 2.0.0 renamed the compute sizes; `CPU_*` names are rejected | Use `Standard_L` (or `Standard_XL`, `Standard_2XL`, `Standard_4XL`) |
+| `Expected --cpu-size=Standard_L to be one of: CPU_L, CPU_XL, CPU_2XL, CPU_4XL` | Plugin older than 2.0.0 | `sf plugins install @salesforce/plugin-data-code-extension` to upgrade |
+| Deployment shows `computeType: CPU_XS` in the API (plugins before 2.0.0) | Internal naming used by older plugins | Expected |
 
 ## Deployed run (Run History / logs)
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `CANNOT_SAFELY_CAST … 'name__c' "STRING" to "DECIMAL(38,18)"` | Target field created with the wrong type (Number instead of Text). Local runs don't check types | Delete the transform, recreate the DLO with the right types, recreate the transform ([05](../patient-xml-transform/docs/05-package-and-deploy.md#errors-you-may-hit-in-the-deployed-run)) |
+| `CANNOT_SAFELY_CAST … 'name__c' "STRING" to "DECIMAL(38,18)"` | Target field created with the wrong type (Number instead of Text). Local runs don't check types | Delete the transform, recreate the DLO with the right types, recreate the transform ([05](../use-cases/patient-xml-transform/docs/05-package-and-deploy.md#errors-you-may-hit-in-the-deployed-run)) |
 | Traceback spread over many rows of `^` | One log row per output line | Look at the `Failed to startup:` row (`queries/errors-only.json`) |
 | `SDK config file not found at /mnt/customer-code/…` (DEBUG) | Informational | Harmless |
 | Run succeeded, target looks empty | Wrong data space in Query Editor, or queried too early | Select `default`; query after `Success` |
 | Code Extension won't delete | A data transform still references it | Delete the transform first |
 
-## External callouts (use case 2: [04](../address-geolocation-callout/docs/04-set-up-the-callout.md), [05](../address-geolocation-callout/docs/05-run-locally.md), [06](../address-geolocation-callout/docs/06-package-and-deploy.md))
+## External callouts (use case 2: [04](../use-cases/address-geolocation-callout/docs/04-set-up-the-callout.md), [05](../use-cases/address-geolocation-callout/docs/05-run-locally.md), [06](../use-cases/address-geolocation-callout/docs/06-package-and-deploy.md))
 
 | Symptom | Cause | Fix |
 |---|---|---|
@@ -83,6 +98,19 @@ Every error we hit while building this lab, grouped by stage. Before anything el
 | `HTTP_403` / `HTTP_429` from the API | The API refused or rate-limited the calls | Respect its usage policy (Nominatim: descriptive `User-Agent`, max 1 request/second); retry later |
 | `Stopped: found 0 Platform Integration User(s)` in the Apex debug log | The integration user has a different name in this org | Look it up with a `User` query, then fix the name in the snippet |
 | Real API key showing in `git status` | `external_callout_config.json` with secrets about to be committed | It's git-ignored in this repo; never rename it or force-add it. Commit only the `.example.json` |
+
+## Functions and search indexes (use case 3: [04](../use-cases/faq-chunking-function/docs/04-run-locally.md), [05](../use-cases/faq-chunking-function/docs/05-package-and-deploy.md), [06](../use-cases/faq-chunking-function/docs/06-use-in-search-index.md))
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `Missing required flag test-with` | `function run` needs a test request | Add `--test-with ./payload/tests/test.json` |
+| `Generated 0 chunks` | The text has no `FAQ <number>.` markers | The split rules are specific to this format; adapt `_FAQ_SPLIT` to your document |
+| `Function signature does not match a supported type…` | The `function(...)` types were changed | Use exactly `SearchIndexChunkingV1Request` and `SearchIndexChunkingV1Response` |
+| **Code Extension** missing as a chunking strategy, or the function not in the list | Deployment not **Deployed** yet, or not deployed as Search Index - Chunking | Wait for **Deployed**; redeploy with `function deploy` |
+| Search index **Ready** but no chunks | The PDF didn't upload or ingest | Check the data library's files and status, then rebuild the index |
+| Still a few large chunks | You're looking at the default index, or the pdf row still uses a built-in strategy | Open the new index's own **Chunk Data Model Object**; check its chunking settings |
+| Index run fails with a timeout | Function runs are cancelled after 5 minutes | Simplify the logic |
+| Code Extension won't delete | A search index still uses it | Delete the search index first |
 
 ## Still stuck?
 

@@ -1,8 +1,8 @@
 # 5. Package, deploy, run and monitor
 
-**Use case 1: Patient vaccination XML** · [All use cases](../../README.md#part-2-use-cases)
+**Use case 1: Patient vaccination XML** · [All use cases](../../../README.md#part-2-use-cases)
 
-[← 4. Run locally](04-run-locally.md) · Next: [Troubleshooting →](../../docs/troubleshooting.md)
+[← 4. Run locally](04-run-locally.md) · Next: [Troubleshooting →](../../../docs/troubleshooting.md)
 
 > **Labels:** 🔧 **Technical** = the same for any Code Extension. 🩺 **Use case** = specific to the patient-XML example. See [step 3](03-prepare-data.md) for the full legend. Almost everything on this page is 🔧. The only 🩺 parts are the names you choose when deploying and the expected results you validate.
 
@@ -11,10 +11,10 @@ This follows the official sequence from the [Quick Start](https://developer.sale
 Run everything from the **package folder**, with the environment active:
 
 ```bash
-cd byoc && source ./env.sh && cd patient-xml-transform          # macOS
+cd byoc && source ./env.sh && cd use-cases/patient-xml-transform          # macOS
 ```
 ```powershell
-cd byoc; . .\env.ps1; cd patient-xml-transform                   # Windows
+cd byoc; . .\env.ps1; cd use-cases\patient-xml-transform                   # Windows
 ```
 
 ## Step 1: Scan
@@ -64,13 +64,13 @@ Expected output:
 
 ```
 Creating package archive...... done
-Skipping dependency archive: requirements.txt is missing or empty in …/patient-xml-transform
+Skipping dependency archive: requirements.txt is missing or empty in …/use-cases/patient-xml-transform
 Archive created: deployment.zip
 Files included: 2
 Archive size: 1.88 KB
 ```
 
-- `deployment.zip` is written to the **current folder** (`patient-xml-transform/`), not inside `payload/`. It's git-ignored.
+- `deployment.zip` is written to the **current folder** (`use-cases/patient-xml-transform/`), not inside `payload/`. It's git-ignored.
 - It contains everything under `payload/` except `.DS_Store`, symlinks and `external_callout_config.json`. Here that's `config.json` and `entrypoint.py`. List it with `tar -tf deployment.zip`, which works on macOS and on Windows 10 and later. If you also see `__pycache__/…`, created when something imported the script, delete `payload/__pycache__` and zip again. Deploy uploads whatever is in `payload/`.
 - **Deploy rebuilds the zip itself**, so this step is only a check that the package builds, and a way to see what will be uploaded.
 
@@ -87,13 +87,13 @@ sf data-code-extension script deploy \
   --description "Transforms raw patient vaccination XML into structured records" \
   --package-dir ./payload \
   --target-org byoc-org \
-  --cpu-size CPU_L
+  --cpu-size Standard_L
 ```
 
 Windows (one line, or end each line with a backtick):
 
 ```powershell
-sf data-code-extension script deploy --name Patient_Data_Transformer --package-version 1.0.0 --description "Transforms raw patient vaccination XML into structured records" --package-dir .\payload --target-org byoc-org --cpu-size CPU_L
+sf data-code-extension script deploy --name Patient_Data_Transformer --package-version 1.0.0 --description "Transforms raw patient vaccination XML into structured records" --package-dir .\payload --target-org byoc-org --cpu-size Standard_L
 ```
 
 The deploy runs these steps in order:
@@ -126,10 +126,21 @@ Data Code Extension deployment completed successfully!
 | `--description` (`-d`) | Required, up to 255 characters. |
 | `--package-dir` (`-p`) | The `payload` folder. |
 | `--target-org` (`-o`) | Always `byoc-org`. |
-| `--cpu-size` | `CPU_L`, `CPU_XL`, `CPU_2XL` or `CPU_4XL`. In plugin 1.6.3 the default is **`CPU_2XL`** (the docs page says `CPU_XL`, so check your plugin's `--help`). |
+| `--cpu-size` | `Standard_L`, `Standard_XL`, `Standard_2XL` or `Standard_4XL`. The default is **`Standard_2XL`**. These names come from plugin **2.0.0**. Older plugins used `CPU_L`, `CPU_XL`, `CPU_2XL` and `CPU_4XL`, which 2.0.0 rejects. Some official pages still show the old names (and a `CPU_XL` default). When in doubt, trust `sf data-code-extension script deploy --help`. |
 
-**CPU size and cost.** Larger sizes give more vCPUs and memory and *consume more credits*. The UI labels them Large, X-Large, 2X-Large and 4X-Large, at 4, 8, 16 and 32 compute units per hour. This lab parses 12 rows, so use **`CPU_L`**, the smallest. Check your contract and your org's consumption tracking for actual credit rates. In the REST API, the deployment's `computeType` shows an internal value (for example `CPU_XS` for `CPU_L`). That's expected.
+**Compute size and cost.** Larger sizes give more vCPUs and memory and *consume more credits*. The flag values match the UI's **Compute Size** labels:
 
+| `--cpu-size` (plugin ≥ 2.0.0) | Before 2.0.0 | UI label | Compute units per hour |
+|---|---|---|---|
+| `Standard_L` | `CPU_L` | Standard - Large | 4 |
+| `Standard_XL` | `CPU_XL` | Standard - X-Large | 8 |
+| `Standard_2XL` (default) | `CPU_2XL` | Standard - 2X-Large | 16 |
+| `Standard_4XL` | `CPU_4XL` | Standard - 4X-Large | 32 |
+
+This lab parses 12 rows, so use **`Standard_L`**, the smallest. Check your contract and your org's consumption tracking for actual credit rates.
+
+> **You may face:** `Expected --cpu-size=CPU_L to be one of: Standard_L, Standard_XL, Standard_2XL, Standard_4XL`. Your plugin is 2.0.0 or later, and you used a pre-2.0.0 size name. Use `Standard_L` (or another `Standard_` value). The reverse also happens: with a plugin **older** than 2.0.0, `Standard_L` is rejected. Upgrade with `sf plugins install @salesforce/plugin-data-code-extension` ([setup, Step 4](../../../docs/01-setup.md#step-4-code-extension-plugin)).
+>
 > **You may face:** `This feature is not currently enabled for this user type or org: [CdpCustomCodeDeployment]`. Code Extension isn't enabled in **Feature Manager**. Enable it and run the deploy again. Nothing was created.
 >
 > **You may face:** `Error (DeploymentExists): Deployment Patient_Data_Transformer exists. Please use a different name.` A Code Extension with that name already exists, for example from an earlier attempt. See [Redeploying](#redeploying-a-new-version).
@@ -180,7 +191,7 @@ The dialog offers an incremental run ("Run with only new data", the default) or 
 
 ![The Code Extension details page: Deployment Name, Deployment API Name, Deployment Status Deployed, Compute Size and Code Type Script](images/05-code-extension-details.png)
 
-  Our screenshot was taken with the default `CPU_2XL`, so it shows **Standard - 2X-Large**. With `CPU_L` the **Compute Size** should show **Standard - Large**. (We blurred the **Deployed By** user in the image.)
+  Our screenshot was taken with the default size, so it shows **Standard - 2X-Large**. With `Standard_L` the **Compute Size** shows **Standard - Large**. (We blurred the **Deployed By** user in the image.)
 
 - The **Run History** tab shows one row per run, with Submitted Date, Called By, Run Status (`Running`, then `Success` or `Failure`), Rows Read and Rows Written. Click a Submitted Date to open the **Run Summary**.
 
@@ -267,4 +278,4 @@ Official reference: [Delete Deployment](https://developer.salesforce.com/docs/da
 
 ---
 
-[← 4. Run locally](04-run-locally.md) · Next: [Troubleshooting →](../../docs/troubleshooting.md)
+[← 4. Run locally](04-run-locally.md) · Next: [Troubleshooting →](../../../docs/troubleshooting.md)

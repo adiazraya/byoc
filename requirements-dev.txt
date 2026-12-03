@@ -1,0 +1,5 @@
+# Python packages for the shared lab environment (installed into ./.venv at the repo root).
+# The Code Extension runtime in Data 360 already provides the SDK and PySpark;
+# these are only for developing and testing locally.
+salesforce-data-customcode
+pipreqs

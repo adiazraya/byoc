@@ -1,6 +1,6 @@
 # 4. Set up the external callout
 
-**Use case 2: Address geolocation (external callout)** · [All use cases](../../README.md#part-2-use-cases)
+**Use case 2: Address geolocation (external callout)** · [All use cases](../../../README.md#part-2-use-cases)
 
 [← 3. Prepare the data](03-prepare-data.md) · Next: [5. Run locally →](05-run-locally.md)
 
@@ -67,14 +67,14 @@ From the package folder, copy the example file to its real name. The example is 
 macOS:
 
 ```bash
-cd byoc/address-geolocation-callout
+cd byoc/use-cases/address-geolocation-callout
 cp external_callout_config.example.json external_callout_config.json
 ```
 
 Windows:
 
 ```powershell
-cd byoc\address-geolocation-callout
+cd byoc\use-cases\address-geolocation-callout
 Copy-Item external_callout_config.example.json external_callout_config.json
 ```
 
@@ -101,7 +101,7 @@ Its content:
 | `target_url` | The base URL to use when the org has no Named Credential of that name yet |
 | `custom_headers` | Sent with every local callout. Nominatim's usage policy requires a descriptive `User-Agent` |
 
-**Where it must live:** in the **package folder** (`address-geolocation-callout/`, the parent of `payload/`). The SDK looks in the current folder and its parents, so run the local commands from the package folder. You can also point the `DATACUSTOMCODE_EXTERNAL_CALLOUT_CONFIG` environment variable at the file's absolute path.
+**Where it must live:** in the **package folder** (`use-cases/address-geolocation-callout/`, the parent of `payload/`). The SDK looks in the current folder and its parents, so run the local commands from the package folder. You can also point the `DATACUSTOMCODE_EXTERNAL_CALLOUT_CONFIG` environment variable at the file's absolute path.
 
 **It's never deployed.** `script zip` and `script deploy` skip any file named `external_callout_config.json`, so local keys can't leak into the package.
 

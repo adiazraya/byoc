@@ -1,8 +1,8 @@
 # 6. Package, deploy, run and monitor
 
-**Use case 2: Address geolocation (external callout)** · [All use cases](../../README.md#part-2-use-cases)
+**Use case 2: Address geolocation (external callout)** · [All use cases](../../../README.md#part-2-use-cases)
 
-[← 5. Run locally](05-run-locally.md) · Next: [Troubleshooting →](../../docs/troubleshooting.md)
+[← 5. Run locally](05-run-locally.md) · Next: [Troubleshooting →](../../../docs/troubleshooting.md)
 
 > **Labels:** 🔧 **Technical** = the same for any Code Extension. 🌍 **Use case** = specific to the geolocation example. See [step 3](03-prepare-data.md) for the full legend.
 
@@ -13,10 +13,10 @@ The packaging and deploy steps are the **same as in use case 1**, so this page i
 Run everything from the package folder, with the environment active:
 
 ```bash
-cd byoc && source ./env.sh && cd address-geolocation-callout          # macOS
+cd byoc && source ./env.sh && cd use-cases/address-geolocation-callout          # macOS
 ```
 ```powershell
-cd byoc; . .\env.ps1; cd address-geolocation-callout                   # Windows
+cd byoc; . .\env.ps1; cd use-cases\address-geolocation-callout                   # Windows
 ```
 
 ## Step 1: Scan
@@ -67,20 +67,20 @@ sf data-code-extension script deploy \
   --description "Geocode policyholder addresses to lat/lon via Nominatim Named Credential" \
   --package-dir ./payload \
   --target-org byoc-org \
-  --cpu-size CPU_L
+  --cpu-size Standard_L
 ```
 
 Windows:
 
 ```powershell
-sf data-code-extension script deploy --name geolocation_callout_demo --package-version 1.0.0 --description "Geocode policyholder addresses to lat/lon via Nominatim Named Credential" --package-dir .\payload --target-org byoc-org --cpu-size CPU_L
+sf data-code-extension script deploy --name geolocation_callout_demo --package-version 1.0.0 --description "Geocode policyholder addresses to lat/lon via Nominatim Named Credential" --package-dir .\payload --target-org byoc-org --cpu-size Standard_L
 ```
 
-As in use case 1, deploy also creates the **batch data transform** with the same name. `CPU_L` is enough: most of the run time is waiting for the API, not computing. Larger sizes cost more credits and won't make this faster.
+As in use case 1, deploy also creates the **batch data transform** with the same name. `Standard_L` is enough: most of the run time is waiting for the API, not computing. Larger sizes cost more credits and won't make this faster.
 
 ![The geolocation_callout_demo Code Extension: Deployment Status Deployed, Code Type Script](images/06-code-extension-details.png)
 
-Our screenshot was taken with the default `CPU_2XL` (**Standard - 2X-Large**). With `CPU_L` it shows **Standard - Large**. We blurred the user name in the image.
+Our screenshot was taken with the default size (**Standard - 2X-Large**). With `Standard_L` it shows **Standard - Large**. We blurred the user name in the image.
 
 The deploy errors are the same as in use case 1: `DeploymentExists`, `CdpCustomCodeDeployment` not enabled, and so on. See its [deploy section](../../patient-xml-transform/docs/05-package-and-deploy.md#step-3-deploy).
 
@@ -148,4 +148,4 @@ LIMIT 100;
 
 ---
 
-[← 5. Run locally](05-run-locally.md) · Next: [Troubleshooting →](../../docs/troubleshooting.md)
+[← 5. Run locally](05-run-locally.md) · Next: [Troubleshooting →](../../../docs/troubleshooting.md)

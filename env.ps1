@@ -4,8 +4,8 @@
 #     Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 #     . .\env.ps1
 #
-# It activates the project's Python 3.11 venv, selects Java 17 for this
-# terminal only, and points PySpark at the venv's Python. It changes nothing
+# It activates the shared Python 3.11 venv at the repository root (.\.venv, used
+# by every use case), selects Java 17 for this terminal only, and points PySpark at the venv's Python. It changes nothing
 # globally: open a new terminal and you are back to your normal defaults.
 
 if ($MyInvocation.InvocationName -ne '.') {
@@ -14,13 +14,13 @@ if ($MyInvocation.InvocationName -ne '.') {
 }
 
 $ByocRoot = $PSScriptRoot
-$ByocVenv = Join-Path $ByocRoot 'patient-xml-transform\.venv'
+$ByocVenv = Join-Path $ByocRoot '.venv'
 $Activate = Join-Path $ByocVenv 'Scripts\Activate.ps1'
 
 if (-not (Test-Path $Activate)) {
     Write-Host "No venv at $ByocVenv" -ForegroundColor Red
-    Write-Host "Create it first (docs/01-setup.md, Step 5):"
-    Write-Host "    cd patient-xml-transform; uv venv --python 3.11 --seed .venv"
+    Write-Host "Create it first, from the repository root (docs/01-setup.md, Steps 6-7):"
+    Write-Host "    uv venv --python 3.11 --seed .venv; uv pip install -r requirements-dev.txt"
     return
 }
 
@@ -45,4 +45,4 @@ $env:PYSPARK_PYTHON = Join-Path $ByocVenv 'Scripts\python.exe'
 
 Write-Host ("Python : " + (python --version 2>&1))
 Write-Host ("Java   : " + ((java -version 2>&1 | Select-Object -First 1) -as [string]))
-Write-Host "Ready. Next: cd into a use case folder (patient-xml-transform or address-geolocation-callout)"
+Write-Host "Ready. Next: cd into a use case, e.g. cd use-cases\patient-xml-transform"

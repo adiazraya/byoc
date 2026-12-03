@@ -1,8 +1,8 @@
 # 3. Prepare the data: source and target DLOs
 
-**Use case 1: Patient vaccination XML** · [All use cases](../../README.md#part-2-use-cases)
+**Use case 1: Patient vaccination XML** · [All use cases](../../../README.md#part-2-use-cases)
 
-[← 2. Authorize your org](../../docs/02-authorize-org.md) · Next: [4. Run locally →](04-run-locally.md)
+[← 2. Authorize your org](../../../docs/02-authorize-org.md) · Next: [4. Run locally →](04-run-locally.md)
 
 > **How to read the labels in this lab**
 >
@@ -72,7 +72,7 @@ Official reference: [Create Data Lake Objects](https://developer.salesforce.com/
 This step creates a data stream from a CSV file, which creates the source DLO. The file, the column names and the object name are specific to the patient example.
 
 1. In Data 360, open **Data Streams → New** and choose **File Upload** as the source.
-2. Upload `patient-xml-transform/data/patients_raw_xml.csv`.
+2. Upload `use-cases/patient-xml-transform/data/patients_raw_xml.csv`.
 3. Confirm that both columns are detected as **Text**: `RecordId` and `RawXml`.
 4. Set **`RecordId`** as the **Primary Key**. We used the category **Profile**.
 5. Name the Data Lake Object **`Patients_Raw_XML`**. Data 360 adds the suffix, so its API name becomes **`Patients_Raw_XML__dll`**.
@@ -100,6 +100,12 @@ What to check in the screenshot:
 
 The script writes its results here. The fields below are the output of the patient example, so for your own example you'd define your own.
 
+> **Two ways to create it.**
+> - **(A) From the lab package:** install the package and deploy its data kit, as described in [Option: create the target DLOs from the lab package](../../../docs/install-target-dlos-package.md). Then skip to **2c** below to check the data space.
+> - **(B) By hand:** follow 2a to 2c.
+
+### 2a. Create the DLO
+
 Go to **Data Lake Objects → New** and create a DLO from scratch:
 
 - **Object label:** `Patients Enriched`. **API name:** `Patients_Enriched`, which becomes `Patients_Enriched__dll`.
@@ -115,7 +121,17 @@ Go to **Data Lake Objects → New** and create a DLO from scratch:
 | `most_recent_vaccination_date` | **Date** | |
 | `has_covid_vaccine` | **Text** | |
 
-Then add the DLO to the data space: **Data Spaces → default → Add Data Lake Objects → `Patients_Enriched__dll`**. The source DLO is already in `default`, because you chose it in the data stream.
+### 2b. Attach it to the data space (required)
+
+⚠️ **A DLO you create by hand isn't in any data space yet.** Until you attach it, the script can't see it: every query and the deployed transform fail with `table "Patients_Enriched__dll" does not exist`, even though the DLO shows up in **Data Lake Objects**.
+
+1. Open **Data Spaces** and click **`default`**. Use another data space only if your whole lab uses it: the source DLO, this DLO and `config.json` must all name the same one.
+2. Click **Add Data Lake Objects**.
+3. Select **`Patients_Enriched__dll`** and add it.
+
+The source DLO is already in `default`, because you chose that data space when you created the data stream.
+
+### 2c. Check the DLO
 
 ![The target DLO Patients_Enriched: category, status Active, data space default, 11 fields with their types](images/03-target-dlo.png)
 
@@ -151,4 +167,4 @@ SELECT COUNT(*) AS patients FROM "Patients_Enriched__dll";  -- expected: 0 (noth
 
 ---
 
-[← 2. Authorize your org](../../docs/02-authorize-org.md) · Next: [4. Run locally →](04-run-locally.md)
+[← 2. Authorize your org](../../../docs/02-authorize-org.md) · Next: [4. Run locally →](04-run-locally.md)

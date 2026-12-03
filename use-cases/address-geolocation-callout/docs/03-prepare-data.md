@@ -1,8 +1,8 @@
 # 3. Prepare the data: source and target DLOs
 
-**Use case 2: Address geolocation (external callout)** · [All use cases](../../README.md#part-2-use-cases)
+**Use case 2: Address geolocation (external callout)** · [All use cases](../../../README.md#part-2-use-cases)
 
-[← 2. Authorize your org](../../docs/02-authorize-org.md) · Next: [4. Set up the callout →](04-set-up-the-callout.md)
+[← 2. Authorize your org](../../../docs/02-authorize-org.md) · Next: [4. Set up the callout →](04-set-up-the-callout.md)
 
 > **How to read the labels in this lab**
 >
@@ -38,7 +38,7 @@ The geocoder is **OpenStreetMap Nominatim**, which is free and needs no API key.
 🌍 **Use case:** specific to the geolocation example. Replace it in your own.
 
 1. In Data 360, open **Data Streams → New** and choose **File Upload** as the source.
-2. Upload `address-geolocation-callout/data/policyholders.csv`.
+2. Upload `use-cases/address-geolocation-callout/data/policyholders.csv`.
 3. Confirm all six columns are detected as **Text**: `PolicyholderId`, `Street`, `City`, `State`, `PostalCode` and `Country`.
 4. Set **`PolicyholderId`** as the **Primary Key**. We used the category **Profile**.
 5. Name the Data Lake Object **`Policyholders`**. Its API name becomes **`Policyholders__dll`**.
@@ -63,6 +63,12 @@ The script reads the fields in lowercase: `policyholderid__c`, `street__c`, `cit
 
 🌍 **Use case:** specific to the geolocation example. Replace it in your own.
 
+> **Two ways to create it.**
+> - **(A) From the lab package:** install the package and deploy its data kit, as described in [Option: create the target DLOs from the lab package](../../../docs/install-target-dlos-package.md). Then skip to **2c** below to check the data space.
+> - **(B) By hand:** follow 2a to 2c.
+
+### 2a. Create the DLO
+
 Go to **Data Lake Objects → New** and create a DLO from scratch:
 
 - **Object label:** `Policyholder_Geocoded`. **API name:** `Policyholder_Geocoded`, which becomes `Policyholder_Geocoded__dll`.
@@ -78,7 +84,17 @@ Go to **Data Lake Objects → New** and create a DLO from scratch:
 | `MatchedAddress` | **Text** | |
 | `GeocodeStatus` | **Text** | |
 
-Then add the DLO to the data space: **Data Spaces → default → Add Data Lake Objects → `Policyholder_Geocoded__dll`**.
+### 2b. Attach it to the data space (required)
+
+⚠️ **A DLO you create by hand isn't in any data space yet.** Until you attach it, the script can't see it: every query and the deployed transform fail with `table "Policyholder_Geocoded__dll" does not exist`, even though the DLO shows up in **Data Lake Objects**.
+
+1. Open **Data Spaces** and click **`default`**. Use another data space only if your whole lab uses it: the source DLO, this DLO and `config.json` must all name the same one.
+2. Click **Add Data Lake Objects**.
+3. Select **`Policyholder_Geocoded__dll`** and add it.
+
+The source DLO is already in `default`, because you chose that data space when you created the data stream.
+
+### 2c. Check the DLO
 
 ![The target DLO Policyholder_Geocoded: data space default, 11 fields, all Text](images/03-target-dlo.png)
 
@@ -111,4 +127,4 @@ SELECT COUNT(*) AS geocoded      FROM "Policyholder_Geocoded__dll";  -- expected
 
 ---
 
-[← 2. Authorize your org](../../docs/02-authorize-org.md) · Next: [4. Set up the callout →](04-set-up-the-callout.md)
+[← 2. Authorize your org](../../../docs/02-authorize-org.md) · Next: [4. Set up the callout →](04-set-up-the-callout.md)
