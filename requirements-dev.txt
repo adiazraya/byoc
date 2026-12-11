@@ -2,4 +2,7 @@
 # The Code Extension runtime in Data 360 already provides the SDK and PySpark;
 # these are only for developing and testing locally.
 salesforce-data-customcode
-pipreqs
+# pipreqs 0.6.0 reports the SDK import as "salesforce-data-customcode", and plugins older than
+# 2.0.1 then write it into requirements.txt, which breaks 'zip' (DependencyBuildFileMissing).
+# Keep pipreqs below 0.6 so 'scan' leaves requirements.txt empty with any plugin version.
+pipreqs<0.6

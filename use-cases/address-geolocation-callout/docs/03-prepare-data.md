@@ -64,7 +64,7 @@ The script reads the fields in lowercase: `policyholderid__c`, `street__c`, `cit
 🌍 **Use case:** specific to the geolocation example. Replace it in your own.
 
 > **Two ways to create it.**
-> - **(A) From the lab package:** install the package and deploy its data kit, as described in [Option: create the target DLOs from the lab package](../../../docs/install-target-dlos-package.md). Then skip to **2c** below to check the data space.
+> - **(A) From the lab package:** install the package and deploy its data kit, as described in [Option: create the lab's org components from the package](../../../docs/install-lab-package.md). Then skip to **2c** below to check the data space.
 > - **(B) By hand:** follow 2a to 2c.
 
 ### 2a. Create the DLO

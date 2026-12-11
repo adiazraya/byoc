@@ -18,6 +18,7 @@ The script has a technical skeleton, which you reuse, and use-case logic, which 
 |---|---|---|
 | `SOURCE_DLO`, `TARGET_DLO` constants | Names the DLOs to read and write. `scan` reads them to build `config.json` permissions | 🔧 pattern, 🩺 names |
 | `Client()` and `client.read_dlo(SOURCE_DLO)` | Opens the SDK client and reads the source DLO as a Spark DataFrame | 🔧 |
+| `df = df.toDF(*[c.lower() for c in df.columns])` | Lowercases the column names right after reading. Locally they're already lowercase; in the deployed run they keep the DLO's case (`RawXml__c`). Without this line the code works locally and fails in Data 360 | 🔧 (keep it in every script) |
 | `VACCINE_CORRECTIONS`, `standardize_vaccine_name()`, `compute_age()` | Cleans vaccine names and derives age | 🩺 |
 | `parse_patients()` | Parses one XML blob into one flat dict per `<Patient>` | 🩺 |
 | `df.select("rawxml__c").collect()` and the loop | Reads the column in **lowercase** and processes each row in plain Python on the driver | 🔧 pattern, 🩺 column |
@@ -102,7 +103,7 @@ This lab started from a demo kit that didn't run as published. Here's what we ch
 
 | What | Original | Fixed | Why it matters |
 |---|---|---|---|
-| Column name in `entrypoint.py` | `df.select("RawXml__c")` | `df.select("rawxml__c")` | The SDK exposes DLO columns in **lowercase**. Mixed case fails with `Column 'RawXml__c' not found. Did you mean 'rawxml__c'? Data Cloud columns must be lowercase.` Always use lowercase in code, whatever the UI shows. |
+| Column name in `entrypoint.py` | `df.select("RawXml__c")` | `df.select("rawxml__c")` | The SDK exposes DLO columns in **lowercase**. Mixed case fails with `Column 'RawXml__c' not found. Did you mean 'rawxml__c'? Data Cloud columns must be lowercase.` Always use lowercase in code, whatever the UI shows. The deployed run returns the DLO's original case, so the script also lowercases the column names after reading (`df.toDF(...)`). |
 | `sdkVersion` in `config.json` | `6.1.0` | `7.0.0` | Matches the SDK this lab installs. |
 | Local run flag | `--config ./payload/config.json` | `--config-file ./payload/config.json`, or omit it | `--config` doesn't exist: `Nonexistent flag: --config`. |
 | Local run org | No `--target-org` | `--target-org byoc-org` | It's a required flag, and without it the CLI's default org is used. |

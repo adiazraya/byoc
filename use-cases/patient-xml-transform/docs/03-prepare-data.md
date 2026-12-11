@@ -56,7 +56,7 @@ These apply to any example you build. The steps below show how the patient examp
 1. **A script reads DLOs and writes DLOs** (or DMOs to DMOs). You can't mix the two in one script.
 2. **Both DLOs must be members of the same data space**, and `config.json` names that data space. If a DLO isn't in it, queries fail with `table "…__dll" does not exist`, even though you can see the DLO in the UI.
 3. **Names get suffixes.** You name an object `Patients_Raw_XML`, and the API name is `Patients_Raw_XML__dll`. Fields get `__c`. Your code always uses the **API** names.
-4. **Column names are lowercase in code.** The UI shows `RawXml__c`, and the script reads `rawxml__c`.
+4. **Column names are lowercase in code.** The UI shows `RawXml__c`, and the script reads `rawxml__c`. Locally the SDK already returns lowercase names, but the **deployed** run keeps the DLO's case, so each script lowercases them itself right after reading: `df = df.toDF(*[c.lower() for c in df.columns])`.
 5. **Target field types must match what the script writes.** A text value can't be written into a Number field. The local run checks that the *columns exist* but **not their types**, so a wrong type only fails later, in the deployed run. You can't change a field's type after the DLO exists.
 6. **Data 360 adds system fields automatically**, such as `DataSource__c`, `DataSourceObject__c`, `InternalOrganization__c`, `cdp_sys_SourceVersion__c` and a `KQ_…` key-qualifier field. Your script doesn't write them. That's why the DLOs below show 7 and 11 fields instead of 2 and 6.
 7. **Governance tags on the target aren't inherited.** If your org uses data governance, assign tags to the target DLO **manually**.
@@ -101,7 +101,7 @@ What to check in the screenshot:
 The script writes its results here. The fields below are the output of the patient example, so for your own example you'd define your own.
 
 > **Two ways to create it.**
-> - **(A) From the lab package:** install the package and deploy its data kit, as described in [Option: create the target DLOs from the lab package](../../../docs/install-target-dlos-package.md). Then skip to **2c** below to check the data space.
+> - **(A) From the lab package:** install the package and deploy its data kit, as described in [Option: create the lab's org components from the package](../../../docs/install-lab-package.md). Then skip to **2c** below to check the data space.
 > - **(B) By hand:** follow 2a to 2c.
 
 ### 2a. Create the DLO

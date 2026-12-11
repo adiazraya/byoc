@@ -80,6 +80,24 @@ else { Fail 'salesforce-data-customcode not installed in the active Python' 'Run
 if (Get-Command pipreqs -ErrorAction SilentlyContinue) { Pass "pipreqs available (needed by 'scan')" }
 else { Fail 'pipreqs not found' "Run: uv pip install -r requirements-dev.txt   (or use 'scan --no-requirements')" }
 
+# 8b. pipreqs >= 0.6 with a plugin < 2.0.1 makes 'scan' write the SDK into requirements.txt
+$pr = (python -m pip show pipreqs 2>$null) | Where-Object { $_ -like 'Version:*' }
+if ($pr) {
+    $prVer = [version](($pr -replace 'Version:\s*', '').Trim())
+    $plugOk = ($pv -and ($pv -ge [version]'2.0.1'))
+    if ($prVer -ge [version]'0.6.0' -and -not $plugOk) {
+        Fail "pipreqs $prVer with plugin ${pv}: 'scan' will add salesforce-data-customcode to requirements.txt and 'zip' will fail" 'Run: uv pip install -r requirements-dev.txt   (pins pipreqs<0.6), or upgrade the plugin to >= 2.0.1'
+    } else { Pass "pipreqs $prVer works with plugin $pv" }
+}
+
+# 8c. No use case lists packages in requirements.txt (the lab's code needs none; the runtime provides the SDK)
+$nonEmpty = @(Get-ChildItem (Join-Path $PSScriptRoot 'use-cases') -Directory -ErrorAction SilentlyContinue | ForEach-Object {
+    $req = Join-Path $_.FullName 'requirements.txt'
+    if ((Test-Path $req) -and (Get-Content $req | Where-Object { $_ -notmatch '^\s*(#|$)' })) { "use-cases\$($_.Name)\requirements.txt" }
+})
+if ($nonEmpty.Count -eq 0) { Pass 'Use case requirements.txt files are empty (no dependency build needed)' }
+else { Fail ("requirements.txt lists packages in: " + ($nonEmpty -join ', ')) 'Delete the package lines (e.g. salesforce-data-customcode); keep only the comment line' }
+
 # 9. Java 17 on JAVA_HOME
 $javaExe = if ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME 'bin\java.exe' } else { $null }
 if ($javaExe -and (Test-Path $javaExe)) {

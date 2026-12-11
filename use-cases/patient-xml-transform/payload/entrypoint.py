@@ -112,6 +112,10 @@ def main():
     client = Client()
 
     df = client.read_dlo(SOURCE_DLO)
+    # Normalize column names to lowercase. The local run returns them lowercase,
+    # but the Data 360 runtime keeps the DLO's original case (e.g. PolicyholderId__c),
+    # so without this, row["policyholderid__c"] works locally and fails when deployed.
+    df = df.toDF(*[c.lower() for c in df.columns])
     spark = df.sparkSession
 
     # Parse each XML blob on the driver with plain Python (no UDF), flattening

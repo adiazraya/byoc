@@ -43,6 +43,8 @@ Expected `payload/config.json`:
 
 Named Credentials **aren't listed** in `config.json`. Access to the API is controlled in the org, by the permission set on the Platform Integration User. `requirements.txt` stays empty: `json`, `time`, `urllib` and `logging` are part of Python, and the SDK and PySpark come with the runtime.
 
+**Check after every scan:** `requirements.txt` must still contain only its comment line. If scan added `salesforce-data-customcode` or `pyspark`, delete those lines: the runtime provides both. See the `DependencyBuildFileMissing` entry in Step 2.
+
 ## Step 2: Zip (optional)
 
 🔧 **Technical:** the same for any Code Extension.
@@ -53,6 +55,12 @@ tar -tf deployment.zip
 ```
 
 The archive must list **exactly two files**: `config.json` and `entrypoint.py`. `external_callout_config.json` is never included, even if you put it inside `payload/`. If you see `__pycache__/…`, delete `payload/__pycache__` and zip again.
+
+> **You may face:** `zip` (or `deploy`) stops with `Error (DependencyBuildFileMissing): Cannot build the dependency archive: required file 'build_native_dependencies.sh' was not found`. `requirements.txt` isn't empty any more: `scan` added `salesforce-data-customcode`. This happens with **pipreqs 0.6.0 or later and a plugin older than 2.0.1**: the new pipreqs reports the SDK by its package name, and older plugins don't filter it out. The SDK comes with the Data 360 runtime, so it must not be listed. To fix it:
+>
+> 1. Delete the `salesforce-data-customcode` line (and any `pyspark` line) from `requirements.txt`, leaving only the comment line. Or, if you cloned the repo, run `git checkout -- requirements.txt` in the package folder.
+> 2. Stop it from coming back. Either upgrade the plugin (`sf plugins install @salesforce/plugin-data-code-extension`, 2.0.1 or later), or reinstall the lab tools from the repository root with `uv pip install -r requirements-dev.txt`, which pins pipreqs below 0.6.
+> 3. Run `scan` and `zip` again. Zip must print `Skipping dependency archive: requirements.txt is missing or empty`.
 
 ## Step 3: Deploy
 
@@ -128,10 +136,14 @@ ORDER BY "Timestamp__c" DESC
 LIMIT 100;
 ```
 
+**Shortcut:** from the repository root, `./logs.sh <name> byoc-org` (macOS) or `.\logs.ps1 -Name <name> -OrgAlias byoc-org` (Windows) shows the latest run's log without the filler lines. Add `--errors` / `-ErrorsOnly` to see only errors. More options, and how to read a traceback, are in [debugging.md](../../../docs/debugging.md).
+
 ## Errors you may hit in the deployed run
 
 🔧 **Technical:** the same for any Code Extension with a callout.
 
+> **You may face:** Run Status **Failure**, *"This data transform couldn't run because some of the objects failed"*, and in the logs `read 12 policyholders` followed by `Failed to startup: policyholderid__c` and `PySparkValueError: policyholderid__c` at `row["policyholderid__c"]`. The local run passed because locally the column names come back lowercase; in Data 360 they keep the DLO's case (`PolicyholderId__c`). Make sure `entrypoint.py` has `df = df.toDF(*[c.lower() for c in df.columns])` right after `client.read_dlo(...)`, then **redeploy**. The name is taken, so delete the data transform and then the Code Extension first, or deploy as `geolocation_callout_demo_v2`.
+>
 > **You may face:** every row is `CALLOUT_EXCEPTION`, and the logs show `callout raised NamedCredentialCallError`, or an exception about the Named Credential or permissions. The deployed run can't use `geo_nominatim`. Production runs fail when **the Named Credential is missing or not enabled for callouts**, **the External Credential has no principal**, or **the Platform Integration User can't access the principal**. Check, in order: the Named Credential's **Name** is exactly `geo_nominatim`, with **Enabled for Callouts** on; the External Credential has a principal; the permission set has that principal under **External Credential Principal Access** and **User External Credentials** access; and the permission set is assigned to the Platform Integration User. Rerun the Apex snippet from [step 4, 2d](04-set-up-the-callout.md#2d-assign-the-permission-set-to-the-platform-integration-user) and read the debug log. Then run the transform again. You don't need to redeploy.
 >
 > **You may face:** rows are `HTTP_403` or `HTTP_429` in the deployed run but `OK` locally. Nominatim refused the requests. Its public endpoint enforces a usage policy (a descriptive `User-Agent`, at most one request per second) and can block shared or busy addresses. The script sends the `User-Agent` and waits one second between calls. If it still happens, wait and run again later. For anything beyond a demo, use a geocoding service with a key and a service agreement. The public endpoint is meant for light use only.

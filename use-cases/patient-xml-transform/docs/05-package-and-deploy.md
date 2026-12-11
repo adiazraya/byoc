@@ -28,7 +28,9 @@ sf data-code-extension script scan --entrypoint ./payload/entrypoint.py
 Scan reads your script without running it and rewrites two files:
 
 - **`payload/config.json`**: it sets `entryPoint`, keeps `dataspace` (or sets `default` if it's empty) and rebuilds `permissions` from every `client.read_dlo(...)` and `client.write_to_dlo(...)` call. These permissions decide what the deployed code may read and write. Deploy also uses them to build the data transform, with sources = read and outputs = write.
-- **`requirements.txt`**: it adds every third-party package your script imports (detected with `pipreqs`). `datacustomcode` and `pyspark` are excluded because the runtime provides them. For this lab the file stays empty, apart from its comment line.
+- **`requirements.txt`**: it adds every third-party package your script imports (detected with `pipreqs`). The SDK and `pyspark` are excluded because the runtime provides them. For this lab the file stays empty, apart from its comment line.
+
+**Check after every scan:** `requirements.txt` must still contain only its comment line. If scan added `salesforce-data-customcode` or `pyspark`, delete those lines: the runtime provides both. See the `DependencyBuildFileMissing` entry in Step 2.
 
 Expected `config.json` after scanning:
 
@@ -73,6 +75,12 @@ Archive size: 1.88 KB
 - `deployment.zip` is written to the **current folder** (`use-cases/patient-xml-transform/`), not inside `payload/`. It's git-ignored.
 - It contains everything under `payload/` except `.DS_Store`, symlinks and `external_callout_config.json`. Here that's `config.json` and `entrypoint.py`. List it with `tar -tf deployment.zip`, which works on macOS and on Windows 10 and later. If you also see `__pycache__/…`, created when something imported the script, delete `payload/__pycache__` and zip again. Deploy uploads whatever is in `payload/`.
 - **Deploy rebuilds the zip itself**, so this step is only a check that the package builds, and a way to see what will be uploaded.
+
+> **You may face:** `zip` (or `deploy`) stops with `Error (DependencyBuildFileMissing): Cannot build the dependency archive: required file 'build_native_dependencies.sh' was not found`. `requirements.txt` isn't empty any more: `scan` added `salesforce-data-customcode`. This happens with **pipreqs 0.6.0 or later and a plugin older than 2.0.1**: the new pipreqs reports the SDK by its package name, and older plugins don't filter it out. The SDK comes with the Data 360 runtime, so it must not be listed. To fix it:
+>
+> 1. Delete the `salesforce-data-customcode` line (and any `pyspark` line) from `requirements.txt`, leaving only the comment line. Or, if you cloned the repo, run `git checkout -- requirements.txt` in the package folder.
+> 2. Stop it from coming back. Either upgrade the plugin (`sf plugins install @salesforce/plugin-data-code-extension`, 2.0.1 or later), or reinstall the lab tools from the repository root with `uv pip install -r requirements-dev.txt`, which pins pipreqs below 0.6.
+> 3. Run `scan` and `zip` again. Zip must print `Skipping dependency archive: requirements.txt is missing or empty`.
 
 ## Step 3: Deploy
 
@@ -146,6 +154,8 @@ This lab parses 12 rows, so use **`Standard_L`**, the smallest. Check your contr
 > **You may face:** `Error (DeploymentExists): Deployment Patient_Data_Transformer exists. Please use a different name.` A Code Extension with that name already exists, for example from an earlier attempt. See [Redeploying](#redeploying-a-new-version).
 >
 > **You may face:** a deploy that fails **after** `Creating deployment '…'`, during zip or upload. The deployment record already exists in the org, so the next attempt with the same name fails with `DeploymentExists`. Fix the cause first, then delete the half-created deployment ([Cleanup](#cleanup)) or deploy under a new name.
+>
+> **You may face:** `Error (UploadFailed): Failed to upload the deployment package (HTTP 403): … <Code>SignatureDoesNotMatch</Code>`. The deployment record was created, but the upload of `deployment.zip` to Data 360's storage was refused. In the org where we hit this, the pre-signed upload URL required **server-side encryption headers** (its `X-Amz-SignedHeaders` was `host;x-amz-server-side-encryption;x-amz-server-side-encryption-aws-kms-key-id`). The CLI plugin and the Python SDK don't send those headers, so the storage service rejects the signature. Retrying the CLI won't help. The UI has the same problem: **Code Extension → New** fails with **Code Extension Upload Failed**, and the deployment ends in **Error** with *Error Code: 1004 (the code extension upload timed out)*. So the problem is in the org's storage setup, not in your code or tools. The storage uses a KMS encryption key, which may mean a customer-managed key (BYOK), and Code Extension isn't supported in BYOK orgs. Use another Data 360 org, and open a case with Salesforce Support for this one. Give them the org ID, the error code 1004, the `SignatureDoesNotMatch` response, and the signed headers. Delete the failed deployment before trying again in the same org.
 >
 > **You may face:** `The deployment request returned no file upload URL`. The org or your user can't create Code Extension deployments. Check the Data Cloud Architect permission set and Feature Manager.
 >
@@ -241,7 +251,7 @@ ORDER BY "Timestamp__c" DESC
 LIMIT 100;
 ```
 
-Useful fields include `DataCustomCodeName__c` (Code Extension name), `ProcessDefinitionName__c` (transform name), `ExecutionId__c` (one value per run) and `Message__c`. To see only the last hour, add `AND "Timestamp__c" >= TIMESTAMPADD('minute', -60, CURRENT_TIMESTAMP)`.
+Useful fields include `DataCustomCodeName__c` (Code Extension name), `ProcessDefinitionName__c` (transform name), `ExecutionId__c` (one value per run) and `Message__c`. To see only the last hour, add `AND "Timestamp__c" >= CURRENT_TIMESTAMP - INTERVAL '1' HOUR`.
 
 From the CLI:
 
@@ -255,6 +265,8 @@ sf api request rest "/services/data/v63.0/ssot/query-sql?dataspace=default" --me
 > ⚠️ **Data governance policies don't apply to the logs DLO.** Anyone with access to `DataCustomCodeLogs__dll` can read every line in it. Never `print()` or log record contents, PII or credentials. This script prints nothing. Keep it that way in your own code.
 
 Official references: [Query logs in Query Editor](https://developer.salesforce.com/docs/data/data-cloud-code-ext/guide/query-logs-queryeditor.html) · [Query logs with the CLI](https://developer.salesforce.com/docs/data/data-cloud-code-ext/guide/query-logs-cli.html).
+
+**Shortcut:** from the repository root, `./logs.sh <name> byoc-org` (macOS) or `.\logs.ps1 -Name <name> -OrgAlias byoc-org` (Windows) shows the latest run's log without the filler lines. Add `--errors` / `-ErrorsOnly` to see only errors. More options, and how to read a traceback, are in [debugging.md](../../../docs/debugging.md).
 
 ## Errors you may hit in the deployed run
 

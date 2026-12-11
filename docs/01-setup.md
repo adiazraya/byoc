@@ -28,11 +28,11 @@ Official reference: [Set Up Salesforce CLI for Code Extension](https://developer
 | Git | Any recent | Clones the lab repository | Global |
 | Salesforce CLI (`sf`) | ≥ 2.130.9 | Runs every Code Extension command | Global |
 | Node.js LTS + npm | LTS | Required **on Windows** by the official guide | Global |
-| Code Extension plugin | **≥ 2.0.0** | Adds `sf data-code-extension …`. The lab uses the compute sizes introduced in 2.0.0 | Added to `sf` |
+| Code Extension plugin | **≥ 2.0.0** (2.0.1 recommended) | Adds `sf data-code-extension …`. The lab uses the compute sizes introduced in 2.0.0 | Added to `sf` |
 | uv | Latest | Installs Python 3.11 and creates the venv | User-level tool |
 | Python | **Exactly 3.11** | Code Extension runtime. The plugin rejects every other version | Lab `.venv` only |
 | `salesforce-data-customcode` SDK | Latest | Python library and local Spark runner | Lab `.venv` only |
-| `pipreqs` | Latest | Used by `scan` to detect your imports | Lab `.venv` only |
+| `pipreqs` | **Below 0.6** | Used by `scan` to detect your imports. See Step 7 for why it's pinned | Lab `.venv` only |
 | Azul Zulu OpenJDK | **17.x** | PySpark needs a JVM for local runs | Side by side, per terminal |
 
 The SDK and `pipreqs` are listed in [`requirements-dev.txt`](../requirements-dev.txt), so one command installs both.
@@ -116,7 +116,7 @@ sf plugins install @salesforce/plugin-data-code-extension
 sf plugins
 ```
 
-The output must list `data-code-extension` at version **2.0.0 or later**. If you already had an older version, the same `install` command upgrades it.
+The output must list `data-code-extension` at version **2.0.0 or later**, preferably **2.0.1 or later**. If you already had an older version, the same `install` command upgrades it.
 
 > **Why 2.0.0?** Plugin 2.0.0 renamed the compute sizes. `--cpu-size` now accepts `Standard_L`, `Standard_XL`, `Standard_2XL` and `Standard_4XL`, and **rejects** the old `CPU_L`, `CPU_XL`, `CPU_2XL` and `CPU_4XL`. The lab's commands use the new names. Official pages that still show `CPU_L` predate the change.
 >
@@ -137,6 +137,8 @@ The output must list `data-code-extension` at version **2.0.0 or later**. If you
 > ```bash
 > sf plugins install @salesforce/plugin-data-code-extension@<version>
 > ```
+> **You may face:** the install hangs on `Polling for new version(s) to become available on npm… attempt: N of 300`. This is the same minimum-age policy, as seen by the CLI. Before installing, `sf` verifies the plugin by downloading the newest version with `npm pack`, and retries once a second for 5 minutes. If the newest version is too recent for your policy, every attempt fails silently, and you only see `ETARGET` at the end. Press **Ctrl+C** and install a pinned version that's old enough, for example `sf plugins install @salesforce/plugin-data-code-extension@2.0.0`. To see your policy, run `npm config get min-release-age` (in days) or `npm config get before`.
+>
 > If the policy forces you onto a version **below 2.0.0**, use the old names (`CPU_L` instead of `Standard_L`) wherever the lab says `--cpu-size`, and expect `verify.sh` to flag the plugin version.
 
 ### Step 5: Install uv
@@ -206,7 +208,7 @@ python -m pip show salesforce-data-customcode
 
 [`requirements-dev.txt`](../requirements-dev.txt) installs `salesforce-data-customcode` (the SDK) and `pipreqs`. The official guide uses `python3.11 -m pip install …` on macOS or `py -3.11 -m pip install …` on Windows. Inside the active venv, `uv pip install` does the same and keeps the SDK out of your global Python. The first install pulls in pyspark, pandas and numpy, so it can take a few minutes.
 
-`pipreqs` isn't in the official list. `scan` calls it to work out which packages your code imports, and without it scan fails (see [Step 1 of the deploy doc, use case 1](../use-cases/patient-xml-transform/docs/05-package-and-deploy.md#step-1-scan)).
+`pipreqs` isn't in the official list. `scan` calls it to work out which packages your code imports, and without it scan fails. The file pins it **below 0.6**: pipreqs 0.6.0 reports the SDK import as `salesforce-data-customcode`, and plugins older than 2.0.1 then write the SDK into `requirements.txt`. With the SDK listed there, `zip` stops with `DependencyBuildFileMissing` (see [troubleshooting](troubleshooting.md)). With the pin, `scan` behaves the same whatever plugin version you have. If pipreqs is missing, see [Step 1 of the deploy doc, use case 1](../use-cases/patient-xml-transform/docs/05-package-and-deploy.md#step-1-scan).
 
 > Don't confuse this file with each use case's own `requirements.txt`. That one lists the packages the **deployed** code needs in Data 360, and it's empty for all the lab's use cases.
 

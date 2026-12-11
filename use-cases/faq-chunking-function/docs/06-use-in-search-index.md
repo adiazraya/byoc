@@ -67,6 +67,8 @@ LIMIT 50;
 
 Look for `Generated 21 chunks from … fragments`. A chunking function sees the document's **content**, so never log the text itself: the logs DLO isn't covered by data governance.
 
+**Shortcut:** from the repository root, `./logs.sh <name> byoc-org` (macOS) or `.\logs.ps1 -Name <name> -OrgAlias byoc-org` (Windows) shows the latest run's log without the filler lines. Add `--errors` / `-ErrorsOnly` to see only errors. More options, and how to read a traceback, are in [debugging.md](../../../docs/debugging.md).
+
 ## Errors you may hit
 
 🔧 **Technical:** the same for any Code Extension function.

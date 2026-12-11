@@ -113,6 +113,10 @@ Its content:
 
 The deployed callout runs as the **Platform Integration User**, so it needs a Named Credential, an External Credential with a principal, and a permission set that gives that user access to the principal.
 
+> **Two ways to do it.**
+> - **(A) From the lab package:** [install the package](../../../docs/install-lab-package.md). It creates the External Credential `Nominatim_Geocoder` (with its principal), the Named Credential `geo_nominatim` and the permission set `Geo_Nominatim_Callout`. **Skip 2a to 2c**, and do only **2d**: no package can assign a permission set to the Platform Integration User.
+> - **(B) By hand:** follow 2a to 2d.
+
 ### 2a. External Credential and principal
 
 1. In **Setup**, Quick Find **Named Credentials** → **External Credentials** tab → **New**.
@@ -139,7 +143,25 @@ The deployed callout runs as the **Platform Integration User**, so it needs a Na
 
 ### 2d. Assign the permission set to the Platform Integration User
 
-You can't do this in the usual **Manage Assignments** screen, because the Platform Integration User isn't editable there. Run Anonymous Apex instead: **Developer Console → Debug → Open Execute Anonymous Window**, paste, and **Execute**. You need the **Author Apex** and **Assign Permission Sets** permissions.
+You can't do this in the usual **Manage Assignments** screen, because the Platform Integration User isn't editable there. Run the Apex snippet below instead, in one of two ways. Either way you need the **Author Apex** and **Assign Permission Sets** permissions.
+
+**Option 1: Developer Console.** Open it from the Setup gear, then **Debug → Open Execute Anonymous Window**. Paste the snippet, tick **Open Log**, and click **Execute**.
+
+> **Developer Console isn't in the Setup gear menu?** That happens in some orgs. Open it directly by adding `/_ui/common/apex/debug/ApexCSIPage` to your org's domain in the browser's address bar, for example:
+> ```
+> https://<your-domain>.lightning.force.com/_ui/common/apex/debug/ApexCSIPage
+> ```
+> Replace `<your-domain>` with the first part of your org's address, the one you see in the browser (`xxxxxx.lightning.force.com`). If that doesn't load, try the same path on the **Instance Url** shown by `sf org display --target-org byoc-org` (`https://xxxxxx.my.salesforce.com/_ui/common/apex/debug/ApexCSIPage`), or use Option 2.
+
+**Option 2: the CLI, without the Developer Console.** The snippet is also in the repo as [`scripts/assign-permset-to-piu.apex`](../scripts/assign-permset-to-piu.apex). From the package folder:
+
+```bash
+sf apex run --file scripts/assign-permset-to-piu.apex --target-org byoc-org
+```
+
+The command prints the debug log. Look for the `USER_DEBUG` line, which shows one of the three messages below.
+
+The snippet:
 
 ```apex
 // Assigns a permission set to the Platform Integration User (runs Code Extension callouts).
@@ -165,7 +187,7 @@ if (pius.size() == 1 && sets.size() == 1) {
 }
 ```
 
-This follows the logic of the snippet in the official setup guide. Open the debug log afterwards to see which message printed.
+This follows the logic of the snippet in the official setup guide. Check which message it printed: in the Developer Console's log (filter on **Debug Only**), or in the `USER_DEBUG` line of `sf apex run`. If you used the package, `Geo_Nominatim_Callout` is already the right name. If you named your permission set differently in 2c, change `permSetName` first.
 
 Official references: [Set Up Named Credentials for External Callouts in Code Extension](https://developer.salesforce.com/docs/data/data-cloud-code-ext/guide/set-up-external-callouts.html) · [Move Named Credentials to Production](https://developer.salesforce.com/docs/data/data-cloud-code-ext/guide/migrate-named-credentials-to-prod.html). A data kit **doesn't** move Named Credentials, so you set them up again in each org.
 

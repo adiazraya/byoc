@@ -2,7 +2,7 @@
 
 [← README](../README.md)
 
-Every error we hit while building this lab, grouped by stage. Before anything else, run the preflight from the repository root: `./verify.sh byoc-org` (macOS) or `.\verify.ps1 -OrgAlias byoc-org` (Windows). It checks most of the setup rows below automatically.
+Every error we hit while building this lab, grouped by stage. If a **deployed** run fails, start with [debugging.md](debugging.md): the logs tell you the cause. Before anything else, run the preflight from the repository root: `./verify.sh byoc-org` (macOS) or `.\verify.ps1 -OrgAlias byoc-org` (Windows). It checks most of the setup rows below automatically.
 
 ## Setup ([01-setup.md](01-setup.md))
 
@@ -14,6 +14,7 @@ Every error we hit while building this lab, grouped by stage. Before anything el
 | `sf` not recognized right after installing (Windows) | `PATH` only updates in new terminals | Open a new terminal |
 | `data-code-extension … is not a sf command` | Plugin not installed | `sf plugins install @salesforce/plugin-data-code-extension` ([Step 4](01-setup.md#step-4-code-extension-plugin)) |
 | `ETARGET … No matching version found … with a date before …` | npm minimum-release-age policy | Pin an older plugin version ([Step 4](01-setup.md#step-4-code-extension-plugin)) |
+| `sf plugins install` hangs on `Polling for new version(s) to become available on npm… attempt: N of 300` | Same policy: the newest version is too recent (`npm config get min-release-age`); the CLI retries `npm pack` for 5 minutes before failing | Ctrl+C, then `sf plugins install @salesforce/plugin-data-code-extension@<older version>`, e.g. `@2.0.0` |
 | `npm: command not found` (macOS) | Partial Node install | Ignore. `sf` bundles its own npm |
 | `PythonVersionMismatch … exactly version 3.11 is required` | venv not active; the system `python3` is a different version | `source ./env.sh` / `. .\env.ps1` |
 | `PackageNotInstalled: … 'salesforce-data-customcode'` although `uv pip show` finds it | venv created without pip; the plugin checks with `pip` | `uv pip install pip`, or recreate it with `uv venv --python 3.11 --seed .venv` |
@@ -38,11 +39,11 @@ Every error we hit while building this lab, grouped by stage. Before anything el
 | `InvalidProjectWorkspaceError` on `sf config set target-org` | The lab folder isn't an SFDX project | Don't use `--global`. Pass `-o byoc-org` on every command |
 | `401` / `403` / `INSUFFICIENT_ACCESS` on run | Missing permission set, or Data 360 not available to the user | Assign Data Cloud Architect; check Feature Manager |
 
-## Target DLOs from the lab package ([install-target-dlos-package.md](install-target-dlos-package.md))
+## Lab package ([install-lab-package.md](install-lab-package.md))
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Package install refused, or a message that beta packages can't be installed | The package version is a beta; beta versions usually install only in sandboxes, scratch orgs and Developer Edition orgs | Create the target DLOs by hand (step 3 of the use case), or ask for a released version |
+| Package install refused, or a message that beta packages can't be installed | The package version is a beta, and some orgs refuse beta installs | Create the components by hand (links in [install-lab-package.md](install-lab-package.md)), or ask for a released version |
 | Package installed, but no new DLOs | Installing only makes the data kit available | **Data Cloud Setup → Data Kits → (kit) → Data Kit Deploy**, choosing the `default` data space |
 | DLO exists but queries say `table … does not exist` | The DLO isn't attached to the data space the lab uses | **Data Spaces → default → Add Data Lake Objects** |
 
@@ -66,10 +67,12 @@ Every error we hit while building this lab, grouped by stage. Before anything el
 |---|---|---|
 | `PipreqsScanError: Failed to scan imports using pipreqs` | `pipreqs` not in the venv | `uv pip install pipreqs`, or `scan --no-requirements` |
 | `dataspace must be defined` | `dataspace` key missing from `config.json` | Add `"dataspace": "default"` |
+| `DependencyBuildFileMissing … 'build_native_dependencies.sh' was not found` on `zip` or `deploy` | `scan` wrote `salesforce-data-customcode` into `requirements.txt` (pipreqs ≥ 0.6 with a plugin older than 2.0.1), so zip tries to build dependencies | Delete that line from `requirements.txt`; then upgrade the plugin to ≥ 2.0.1 or run `uv pip install -r requirements-dev.txt` (pins pipreqs < 0.6); scan and zip again |
 | `[CdpCustomCodeDeployment]` feature not enabled | Code Extension off in Feature Manager | Enable it and deploy again |
 | `DeploymentExists … Please use a different name` | Name already used. `--package-version` doesn't update a deployment | Deploy as `…_v2`, or delete the old transform and deployment first |
 | `DeploymentExists` after a deploy failed halfway | The deployment record is created before zip and upload | Fix the cause, then delete the record or use a new name |
 | `returned no file upload URL` | User or org can't create deployments | Check the permission set and Feature Manager |
+| `UploadFailed (HTTP 403) … SignatureDoesNotMatch` | The org's upload URL requires server-side encryption headers (KMS key) that the CLI doesn't send; possibly a customer-managed key (BYOK), which Code Extension doesn't support | The UI fails too (*Code Extension Upload Failed*, Error Code 1004), so the problem is the org's storage setup. Use another org and open a Salesforce Support case. Delete the failed deployment first |
 | Many `Deployment status: Initializing` lines | Normal. The CLI polls every second | Wait. A few minutes is typical |
 | `Expected --cpu-size=CPU_L to be one of: Standard_L, Standard_XL, Standard_2XL, Standard_4XL` | Plugin 2.0.0 renamed the compute sizes; `CPU_*` names are rejected | Use `Standard_L` (or `Standard_XL`, `Standard_2XL`, `Standard_4XL`) |
 | `Expected --cpu-size=Standard_L to be one of: CPU_L, CPU_XL, CPU_2XL, CPU_4XL` | Plugin older than 2.0.0 | `sf plugins install @salesforce/plugin-data-code-extension` to upgrade |
@@ -80,6 +83,7 @@ Every error we hit while building this lab, grouped by stage. Before anything el
 | Symptom | Cause | Fix |
 |---|---|---|
 | `CANNOT_SAFELY_CAST … 'name__c' "STRING" to "DECIMAL(38,18)"` | Target field created with the wrong type (Number instead of Text). Local runs don't check types | Delete the transform, recreate the DLO with the right types, recreate the transform ([05](../use-cases/patient-xml-transform/docs/05-package-and-deploy.md#errors-you-may-hit-in-the-deployed-run)) |
+| Deployed run fails with `Failed to startup: <column>` / `PySparkValueError: <column>` although the local run worked | Locally columns come back lowercase; in Data 360 they keep the DLO's case, so `row["policyholderid__c"]` isn't found | Add `df = df.toDF(*[c.lower() for c in df.columns])` right after `read_dlo`, then redeploy (new name, or delete the transform and Code Extension first) |
 | Traceback spread over many rows of `^` | One log row per output line | Look at the `Failed to startup:` row (`queries/errors-only.json`) |
 | `SDK config file not found at /mnt/customer-code/…` (DEBUG) | Informational | Harmless |
 | Run succeeded, target looks empty | Wrong data space in Query Editor, or queried too early | Select `default`; query after `Success` |
@@ -96,6 +100,7 @@ Every error we hit while building this lab, grouped by stage. Before anything el
 | Every row `CALLOUT_EXCEPTION` locally | No network, or VPN/proxy blocks the API host | Test the host with `curl -I`; disconnect the VPN |
 | Every row `CALLOUT_EXCEPTION` **only when deployed** | Org setup: Named Credential missing or not enabled for callouts, no principal, or the Platform Integration User lacks the permission set | Recheck step 4 of use case 2; rerun the Apex assignment snippet; run the transform again (no redeploy needed) |
 | `HTTP_403` / `HTTP_429` from the API | The API refused or rate-limited the calls | Respect its usage policy (Nominatim: descriptive `User-Agent`, max 1 request/second); retry later |
+| **Developer Console** isn't in the Setup gear menu | Not offered in some orgs | Open `https://<your-domain>.lightning.force.com/_ui/common/apex/debug/ApexCSIPage`, or, from `use-cases/address-geolocation-callout`, run `sf apex run --file scripts/assign-permset-to-piu.apex --target-org byoc-org` |
 | `Stopped: found 0 Platform Integration User(s)` in the Apex debug log | The integration user has a different name in this org | Look it up with a `User` query, then fix the name in the snippet |
 | Real API key showing in `git status` | `external_callout_config.json` with secrets about to be committed | It's git-ignored in this repo; never rename it or force-add it. Commit only the `.example.json` |
 

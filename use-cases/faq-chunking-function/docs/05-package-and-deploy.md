@@ -35,6 +35,8 @@ For a function, `config.json` stays minimal:
 
 There are no DLO permissions: a function doesn't read or write DLOs. Scan also checks imports. `requirements.txt` stays empty, because `re` and `logging` are part of Python and the SDK comes with the runtime.
 
+**Check after every scan:** `requirements.txt` must still contain only its comment line. If scan added `salesforce-data-customcode` or `pyspark`, delete those lines: the runtime provides both. See the `DependencyBuildFileMissing` entry in Step 2.
+
 ## Step 2: Zip
 
 🔧 **Technical:** the same for any Code Extension.
@@ -45,6 +47,12 @@ tar -tf deployment.zip
 ```
 
 The archive lists **three files**: `config.json`, `entrypoint.py` and `tests/test.json`. The test file is harmless in the package. If you see `__pycache__/…`, delete `payload/__pycache__` and zip again.
+
+> **You may face:** `function zip` (or `function deploy`) stops with `Error (DependencyBuildFileMissing): Cannot build the dependency archive: required file 'build_native_dependencies.sh' was not found`. `requirements.txt` isn't empty any more: `scan` added `salesforce-data-customcode`. This happens with **pipreqs 0.6.0 or later and a plugin older than 2.0.1**: the new pipreqs reports the SDK by its package name, and older plugins don't filter it out. The SDK comes with the Data 360 runtime, so it must not be listed. To fix it:
+>
+> 1. Delete the `salesforce-data-customcode` line (and any `pyspark` line) from `requirements.txt`, leaving only the comment line. Or, if you cloned the repo, run `git checkout -- requirements.txt` in the package folder.
+> 2. Stop it from coming back. Either upgrade the plugin (`sf plugins install @salesforce/plugin-data-code-extension`, 2.0.1 or later), or reinstall the lab tools from the repository root with `uv pip install -r requirements-dev.txt`, which pins pipreqs below 0.6.
+> 3. Run `scan` and `zip` again. Zip must print `Skipping dependency archive: requirements.txt is missing or empty`.
 
 ## Step 3: Deploy
 

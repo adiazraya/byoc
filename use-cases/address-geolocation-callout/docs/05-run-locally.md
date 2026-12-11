@@ -20,6 +20,7 @@ The script has a technical skeleton, which you reuse, and use-case logic, which 
 |---|---|---|
 | `SOURCE_DLO`, `TARGET_DLO` constants | Names the DLOs to read and write. `scan` reads them to build `config.json` | 🔧 pattern, 🌍 names |
 | `Client()`, `client.read_dlo(...)`, `df.sparkSession` | Opens the SDK client, reads the source, gets the Spark session from it | 🔧 |
+| `df = df.toDF(*[c.lower() for c in df.columns])` | Lowercases the column names right after reading. Locally they're already lowercase; in the deployed run they keep the DLO's case (`PolicyholderId__c`). Without this line the code works locally and fails in Data 360 | 🔧 (keep it in every script) |
 | `NAMED_CREDENTIAL = "geo_nominatim"` | The Named Credential the callouts go through | 🔧 pattern, 🌍 name |
 | `_build_address()` | Joins the address parts, skipping blanks | 🌍 |
 | `HTTPRequestBuilder()…build()` + `client.named_credential_request()` | Builds and sends one callout | 🔧 |
@@ -91,6 +92,7 @@ You should see **12 rows, all `OK`**. Nominatim updates its data, so the exact c
 - **The auth** always comes from the local file (`auth_type`, `custom_headers`). The org's External Credential is used **only** in the deployed run.
 - **The calls are real.** Your laptop calls Nominatim directly. Mind the API's limits, because every local run makes 11 or 12 calls.
 - **Nothing is written** to `Policyholder_Geocoded__dll`, as in any local run. The local writer checks the columns exist, then prints.
+- **Column names are lowercase locally only.** The local reader lowercases them (`policyholderid__c`); the Data 360 runtime keeps the DLO's case (`PolicyholderId__c`). The script lowercases them itself right after `read_dlo`, so it behaves the same in both places. Don't remove that line.
 - **Types aren't checked** against the target DLO. That's why the original kit's Number-into-Text mistake passed locally (see below).
 
 ## Lessons from the original kit
@@ -104,7 +106,7 @@ This use case started from a demo kit. Here's what we changed and why:
 | Latitude and longitude types | `DoubleType()` written into **Text** fields | `StringType()`, matching the DLO | Locally this passes, because types aren't checked. Deployed, it fails with `CANNOT_SAFELY_CAST`. Code and DLO types must match |
 | What the script logs | Every address, callout URL and coordinate, plus raw API bodies on errors | Policyholder IDs, statuses and HTTP codes only | Logs land in `DataCustomCodeLogs__dll`, which governance doesn't cover. Addresses are personal data |
 | Spark session | `SparkSession.builder.getOrCreate()` | `df.sparkSession` from the DataFrame you read | Reuses the session the SDK created, as in use case 1. Don't build your own |
-| Lowercasing columns | `df.toDF(*[c.lower() ...])` | Removed | The SDK already returns lowercase column names. The code reads `street__c` and so on directly |
+| Lowercasing columns | `df.toDF(*[c.lower() ...])` | **Kept** | Needed in the deployed run. Locally the SDK returns lowercase names, so the line looks redundant, but the Data 360 runtime keeps the DLO's case. An earlier version of this lab removed it, and the deployed run then failed with `PySparkValueError: policyholderid__c` |
 | Status for HTTP errors | `CALLOUT_ERR_HTTP_<code>` | `HTTP_<code>` | Matches the status list in the kit's own README |
 | `external_callout_config.json` location | Copied into `payload/` | In the package folder, as `.example.json` plus a git-ignored real file | The SDK finds it there, and the official docs place it in the parent of `payload/`. It's never zipped either way |
 | The kit's `deployment.zip` | Contained `__pycache__/entrypoint.cpython-311.pyc` | Not committed (`*.zip` is git-ignored) | Compiled bytecode doesn't belong in a deployment |

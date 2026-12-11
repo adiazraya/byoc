@@ -90,6 +90,27 @@ else
   fail "pipreqs not found" "Run: uv pip install -r requirements-dev.txt   (or use 'scan --no-requirements')"
 fi
 
+# 8b. pipreqs >= 0.6 with a plugin < 2.0.1 makes 'scan' write the SDK into requirements.txt
+PIPREQS_VER="$(python3 -m pip show pipreqs 2>/dev/null | awk '/^Version:/ {print $2}')"
+if [ -n "$PIPREQS_VER" ] && version_ge "$PIPREQS_VER" "0.6.0" && { [ -z "$PLUGIN_VER" ] || ! version_ge "$PLUGIN_VER" "2.0.1"; }; then
+  fail "pipreqs $PIPREQS_VER with plugin ${PLUGIN_VER:-?}: 'scan' will add salesforce-data-customcode to requirements.txt and 'zip' will fail" \
+       "Run: uv pip install -r requirements-dev.txt   (pins pipreqs<0.6), or upgrade the plugin to >= 2.0.1"
+elif [ -n "$PIPREQS_VER" ]; then
+  pass "pipreqs $PIPREQS_VER works with plugin ${PLUGIN_VER:-?}"
+fi
+
+# 8c. No use case lists packages in requirements.txt (the lab's code needs none; the runtime provides the SDK)
+NONEMPTY=""
+for req in "$REPO_ROOT"/use-cases/*/requirements.txt; do
+  [ -f "$req" ] || continue
+  if grep -qvE '^[[:space:]]*(#|$)' "$req"; then NONEMPTY="$NONEMPTY ${req#$REPO_ROOT/}"; fi
+done
+if [ -z "$NONEMPTY" ]; then
+  pass "Use case requirements.txt files are empty (no dependency build needed)"
+else
+  fail "requirements.txt lists packages in:$NONEMPTY" "Delete the package lines (e.g. salesforce-data-customcode); keep only the comment line"
+fi
+
 # 9. Java 17 on JAVA_HOME
 if [ -n "${JAVA_HOME:-}" ] && [ -x "$JAVA_HOME/bin/java" ]; then
   J_VER="$("$JAVA_HOME/bin/java" -version 2>&1 | head -n 1 | grep -oE '"[0-9][^"]*"' | tr -d '"')"

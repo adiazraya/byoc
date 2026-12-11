@@ -77,7 +77,8 @@ These steps are the same for every use case. Only the data, the objects and the 
 |---|---|---|---|
 | 1 | [docs/01-setup.md](docs/01-setup.md) | **Part A (once):** install Git, the CLI, the plugin, uv, Python 3.11 and Java 17 without touching your system defaults. **Part B (every new terminal):** one command to re-enter the environment | 20–30 min |
 | 2 | [docs/02-authorize-org.md](docs/02-authorize-org.md) | Connect your Data 360 org to the CLI as `byoc-org` | 5 min |
-| – | [docs/install-target-dlos-package.md](docs/install-target-dlos-package.md) | **Optional:** install the lab package and deploy its data kit, so the target DLOs of use cases 1 and 2 are created for you | 10 min |
+| – | [docs/install-lab-package.md](docs/install-lab-package.md) | **Optional:** install the lab package and deploy its data kit. It creates the target DLOs of use cases 1 and 2, and use case 2's Named Credential, External Credential and permission set | 10 min |
+| – | [docs/debugging.md](docs/debugging.md) | How to find out why a deployed run failed: the logs DLO, the `logs.sh` / `logs.ps1` helper, and local-vs-deployed differences | – |
 | – | [docs/troubleshooting.md](docs/troubleshooting.md) | Every error we hit while building this lab, with the fix | – |
 
 **One environment for every use case.** The Python venv lives at the repository root (`byoc/.venv`), and `env.sh` / `env.ps1` activate it for all use cases. You create it once in [setup Steps 6–7](docs/01-setup.md#step-6-clone-the-lab-and-create-the-python-311-environment).
@@ -152,7 +153,7 @@ Do [Part 1](#part-1-general-introduction) first. This use case's docs live in it
 
 | Step | Doc | What you do | Type | Time |
 |---|---|---|---|---|
-| 3 | [03-prepare-data.md](use-cases/patient-xml-transform/docs/03-prepare-data.md) | Upload the sample CSV (data stream and source DLO), create the target DLO (by hand or [from the package](docs/install-target-dlos-package.md)) and **attach it to the `default` data space** | 🩺 | 15 min |
+| 3 | [03-prepare-data.md](use-cases/patient-xml-transform/docs/03-prepare-data.md) | Upload the sample CSV (data stream and source DLO), create the target DLO (by hand or [from the package](docs/install-lab-package.md)) and **attach it to the `default` data space** | 🩺 | 15 min |
 | 4 | [04-run-locally.md](use-cases/patient-xml-transform/docs/04-run-locally.md) | Run the script on your laptop against the real data | 🔧 | 10 min |
 | 5 | [05-package-and-deploy.md](use-cases/patient-xml-transform/docs/05-package-and-deploy.md) | Scan, zip, deploy, run the batch data transform, check results and logs | 🔧 (validation 🩺) | 20 min |
 
@@ -215,8 +216,8 @@ Do [Part 1](#part-1-general-introduction) first. Doing [use case 1](#use-case-1-
 
 | Step | Doc | What you do | Type | Time |
 |---|---|---|---|---|
-| 3 | [03-prepare-data.md](use-cases/address-geolocation-callout/docs/03-prepare-data.md) | Upload the sample CSV (data stream and source DLO), create the target DLO (by hand or [from the package](docs/install-target-dlos-package.md)) and **attach it to the `default` data space** | 🌍 | 15 min |
-| 4 | [04-set-up-the-callout.md](use-cases/address-geolocation-callout/docs/04-set-up-the-callout.md) | Local callout config, then the Named Credential, External Credential and Platform Integration User permission in the org | 🔧 (names 🌍) | 20 min |
+| 3 | [03-prepare-data.md](use-cases/address-geolocation-callout/docs/03-prepare-data.md) | Upload the sample CSV (data stream and source DLO), create the target DLO (by hand or [from the package](docs/install-lab-package.md)) and **attach it to the `default` data space** | 🌍 | 15 min |
+| 4 | [04-set-up-the-callout.md](use-cases/address-geolocation-callout/docs/04-set-up-the-callout.md) | Local callout config, then the Named Credential, External Credential and permission set in the org (by hand or [from the package](docs/install-lab-package.md)), and the Platform Integration User assignment | 🔧 (names 🌍) | 20 min |
 | 5 | [05-run-locally.md](use-cases/address-geolocation-callout/docs/05-run-locally.md) | Run the script on your laptop, with real calls to the geocoder | 🔧 | 10 min |
 | 6 | [06-package-and-deploy.md](use-cases/address-geolocation-callout/docs/06-package-and-deploy.md) | Scan, zip, deploy, run the transform, check results and logs | 🔧 (validation 🌍) | 20 min |
 
@@ -303,10 +304,12 @@ Each new use case gets its own folder under `use-cases/`, with the same structur
 ├── docs/
 │   ├── 01-setup.md                 One-time install + per-terminal environment
 │   ├── 02-authorize-org.md         Connect your org to the CLI
-│   ├── install-target-dlos-package.md  Optional: target DLOs from the lab package + data kit
+│   ├── install-lab-package.md  Optional: org components from the lab package + data kit
+│   ├── debugging.md            Find out why a deployed run failed (logs, local vs deployed)
 │   └── troubleshooting.md          All errors and fixes
 ├── env.sh / env.ps1                Enter the shared environment in one command
 ├── verify.sh / verify.ps1          Preflight check (tools, versions, venv, org connection)
+├── logs.sh / logs.ps1              Show the logs of a deployed Code Extension
 ├── requirements-dev.txt            Python tools for the shared .venv (SDK, pipreqs)
 ├── .venv/                          Shared Python 3.11 venv (you create it; git-ignored)
 │
@@ -324,6 +327,7 @@ Each new use case gets its own folder under `use-cases/`, with the same structur
     │   ├── .datacustomcode_proj/   Package marker (type: script). Keep it
     │   ├── payload/                entrypoint.py + config.json
     │   ├── external_callout_config.example.json  Copy to external_callout_config.json (git-ignored)
+    │   ├── scripts/assign-permset-to-piu.apex  Assign the callout permission set to the Platform Integration User
     │   ├── requirements.txt        Packages for the deployed code (none needed)
     │   ├── data/policyholders.csv  Sample data: 12 policyholders
     │   └── queries/                Validation and log queries
