@@ -268,6 +268,8 @@ Official references: [Query logs in Query Editor](https://developer.salesforce.c
 
 **Shortcut:** from the repository root, `./logs.sh <name> byoc-org` (macOS) or `.\logs.ps1 -Name <name> -OrgAlias byoc-org` (Windows) shows the latest run's log without the filler lines. Add `--errors` / `-ErrorsOnly` to see only errors. More options, and how to read a traceback, are in [debugging.md](../../../docs/debugging.md).
 
+**Ready-made queries:** this use case's [`queries/logs.sql`](../queries/logs.sql) has the log queries set to its package name. For Run History, all the log fields and consumption, see [monitoring.md](../../../docs/monitoring.md).
+
 ## Errors you may hit in the deployed run
 
 🔧 **Technical:** the same for any Code Extension.

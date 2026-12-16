@@ -2,7 +2,7 @@
 
 [← README](../README.md)
 
-Every error we hit while building this lab, grouped by stage. If a **deployed** run fails, start with [debugging.md](debugging.md): the logs tell you the cause. Before anything else, run the preflight from the repository root: `./verify.sh byoc-org` (macOS) or `.\verify.ps1 -OrgAlias byoc-org` (Windows). It checks most of the setup rows below automatically.
+Every error we hit while building this lab, grouped by stage. If a **deployed** run fails, start with [debugging.md](debugging.md): the logs tell you the cause. To watch runs, logs and consumption in general, see [monitoring.md](monitoring.md). Before anything else, run the preflight from the repository root: `./verify.sh byoc-org` (macOS) or `.\verify.ps1 -OrgAlias byoc-org` (Windows). It checks most of the setup rows below automatically.
 
 ## Setup ([01-setup.md](01-setup.md))
 
@@ -79,6 +79,8 @@ Every error we hit while building this lab, grouped by stage. If a **deployed** 
 | Deployment shows `computeType: CPU_XS` in the API (plugins before 2.0.0) | Internal naming used by older plugins | Expected |
 
 ## Deployed run (Run History / logs)
+
+How to read Run History and query the logs: [monitoring.md](monitoring.md).
 
 | Symptom | Cause | Fix |
 |---|---|---|

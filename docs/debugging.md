@@ -15,12 +15,12 @@ Everything a deployed Code Extension prints lands in a Data Lake Object called *
 | Field | What it holds |
 |---|---|
 | `DataCustomCodeName__c` | The Code Extension's name: the `--name` you deployed with |
-| `ProcessDefinitionName__c` | The data transform's name. For CLI deploys, the same as above |
+| `ProcessDefinitionName__c` | The data transform's name (or the search index's, for a chunking function). For CLI deploys of a script, usually the same as above |
 | `ExecutionId__c` | One value per run, so you can separate runs |
 | `Timestamp__c` | When the line was written |
 | `Message__c` | The line itself |
 
-Logs appear **a few minutes after the run**, and Data 360 keeps them for 2 years. Data governance policies don't cover this DLO: anyone who can query it reads everything your code printed. That's why the lab's scripts log IDs, counts and statuses only.
+Logs usually appear a few minutes after the run, but allow **up to about 10 minutes**. Data 360 keeps them for 2 years. For the full field list, ready-to-run queries and Run History, see [monitoring.md](monitoring.md). Data governance policies don't cover this DLO: anyone who can query it reads everything your code printed. That's why the lab's scripts log IDs, counts and statuses only.
 
 Official references: [Query logs in Query Editor](https://developer.salesforce.com/docs/data/data-cloud-code-ext/guide/query-logs-queryeditor.html) · [Query logs with the CLI](https://developer.salesforce.com/docs/data/data-cloud-code-ext/guide/query-logs-cli.html).
 
@@ -131,6 +131,8 @@ The local run (`script run`) isn't the same as Data 360. These differences cause
 | **Objects in the org** | Reads your org's DLOs | Reads the DLOs named in `config.json` | `table … does not exist` | Rerun `scan`; check both DLOs are in the `default` data space |
 
 ## Other places to look
+
+For watching runs that go well, and what they consume, see [monitoring.md](monitoring.md).
 
 - **Run History:** in **Data Cloud Setup → Developer Tools → Code Extension → (your extension) → Run History**, each run shows its status, rows read and rows written. Click **Submitted Date** for a summary. You'll see *that* a run failed, but not *why*.
 - **Deployment status:** the same page's **Details** tab. If the status is **Error** with *Error Code 1004*, the code was never uploaded, so there are no run logs. See the `UploadFailed … SignatureDoesNotMatch` entry in [troubleshooting](troubleshooting.md).
