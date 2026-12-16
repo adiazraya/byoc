@@ -23,10 +23,4 @@ FROM "Policyholder_Geocoded__dll"
 WHERE "GeocodeStatus__c" = 'OK'
   AND ("Latitude__c" IS NULL OR "Longitude__c" IS NULL);
 
--- 5. Latest log lines for the transform (newest first).
---    Replace geolocation_callout_demo if you deployed with a different --name.
-SELECT "Timestamp__c", "Message__c"
-FROM "DataCustomCodeLogs__dll"
-WHERE "DataCustomCodeName__c" = 'geolocation_callout_demo'
-ORDER BY "Timestamp__c" DESC
-LIMIT 100;
+-- 5. Log lines of the transform: see logs.sql in this folder.

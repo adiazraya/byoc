@@ -21,10 +21,4 @@ SELECT "patient_id__c", "age__c", "most_recent_vaccination_date__c", "has_covid_
 FROM "Patients_Enriched__dll"
 ORDER BY "patient_id__c";
 
--- 5. Latest log lines for the transform (newest first).
---    Replace Patient_Data_Transformer if you deployed with a different --name.
-SELECT "Timestamp__c", "Message__c"
-FROM "DataCustomCodeLogs__dll"
-WHERE "DataCustomCodeName__c" = 'Patient_Data_Transformer'
-ORDER BY "Timestamp__c" DESC
-LIMIT 100;
+-- 5. Log lines of the transform: see logs.sql in this folder.
