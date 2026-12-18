@@ -2,7 +2,7 @@
 
 **Use case 1: Patient vaccination XML** · [All use cases](../../../README.md#part-2-use-cases)
 
-[← 4. Run locally](04-run-locally.md) · Next: [Troubleshooting →](../../../docs/troubleshooting.md)
+[← 4. Run locally](04-run-locally.md) · Next (optional): [6. DMO → DMO →](06-dmo-to-dmo.md) · [Troubleshooting →](../../../docs/troubleshooting.md)
 
 > **Labels:** 🔧 **Technical** = the same for any Code Extension. 🩺 **Use case** = specific to the patient-XML example. See [step 3](03-prepare-data.md) for the full legend. Almost everything on this page is 🔧. The only 🩺 parts are the names you choose when deploying and the expected results you validate.
 
@@ -292,4 +292,4 @@ Official reference: [Delete Deployment](https://developer.salesforce.com/docs/da
 
 ---
 
-[← 4. Run locally](04-run-locally.md) · Next: [Troubleshooting →](../../../docs/troubleshooting.md)
+[← 4. Run locally](04-run-locally.md) · Next (optional): [6. DMO → DMO →](06-dmo-to-dmo.md) · [Troubleshooting →](../../../docs/troubleshooting.md)

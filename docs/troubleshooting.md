@@ -91,6 +91,15 @@ How to read Run History and query the logs: [monitoring.md](monitoring.md).
 | Run succeeded, target looks empty | Wrong data space in Query Editor, or queried too early | Select `default`; query after `Success` |
 | Code Extension won't delete | A data transform still references it | Delete the transform first |
 
+## DMO → DMO (sub use case 1b: [06](../use-cases/patient-xml-transform/docs/06-dmo-to-dmo.md))
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `permissions.read and permissions.write must both reference DLOs or both reference DMOs` on deploy, although the local run worked | Read and write on different layers (for example `read_dlo` on a `__dlm` name plus `write_to_dlo`) | `read_dmo` + `write_to_dmo`, and `dmo` on both sides of `permissions` |
+| `DMO transforms require 'dataObjects' in config.json` | The output DMO's schema is missing | Add `dataObjects` by hand; `scan` never generates it |
+| `keyQualifierName cannot be null` at `Creating data transform...` | The primary key's key qualifier doesn't point to a real output column | Add a column (e.g. `kq_patient_id__c`) and set `"keyQualifierFieldName": "kq_patient_id__c"` on the primary key |
+| `DeploymentExists` right after a failed DMO deploy | The Code Extension was deployed before the transform step failed | Delete the Code Extension, then deploy again |
+
 ## External callouts (use case 2: [04](../use-cases/address-geolocation-callout/docs/04-set-up-the-callout.md), [05](../use-cases/address-geolocation-callout/docs/05-run-locally.md), [06](../use-cases/address-geolocation-callout/docs/06-package-and-deploy.md))
 
 | Symptom | Cause | Fix |

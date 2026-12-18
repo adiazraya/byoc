@@ -1,0 +1,34 @@
+{
+  "sdkVersion": "7.0.0",
+  "entryPoint": "entrypoint.py",
+  "dataspace": "default",
+  "permissions": {
+    "read": {
+      "dmo": [
+        "Patients_Raw_XML__dlm"
+      ]
+    },
+    "write": {
+      "dmo": [
+        "Patients_Enriched_DMO__dlm"
+      ]
+    }
+  },
+  "dataObjects": [
+    {
+      "name": "Patients_Enriched_DMO__dlm",
+      "label": "Patients Enriched DMO",
+      "type": "dataModelObject",
+      "category": "profile",
+      "fields": [
+        {"name": "patient_id__c", "label": "Patient ID", "dataType": "text", "isPrimaryKey": true, "keyQualifierFieldName": "kq_patient_id__c"},
+        {"name": "name__c", "label": "Name", "dataType": "text", "isPrimaryKey": false},
+        {"name": "age__c", "label": "Age", "dataType": "number", "isPrimaryKey": false},
+        {"name": "vaccines_received__c", "label": "Vaccines Received", "dataType": "text", "isPrimaryKey": false},
+        {"name": "most_recent_vaccination_date__c", "label": "Most Recent Vaccination Date", "dataType": "dateTime", "isPrimaryKey": false},
+        {"name": "has_covid_vaccine__c", "label": "Has COVID Vaccine", "dataType": "text", "isPrimaryKey": false},
+        {"name": "kq_patient_id__c", "label": "KQ Patient ID", "dataType": "text", "isPrimaryKey": false}
+      ]
+    }
+  ]
+}
